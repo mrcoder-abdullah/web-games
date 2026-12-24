@@ -16,7 +16,7 @@ const WALL_WIDTH = 8;
 const FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 
 const NEXT_PANEL = { x: 288, y: 10, width: 84, height: 74 };
-const NEXT_SCALE = 0.5;
+const NEXT_SCALE = 0.62;
 const BEST_X = 232;
 
 // The combo label stays a little longer than the combo itself, so there is time to read it.

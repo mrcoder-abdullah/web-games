@@ -35,17 +35,17 @@ export const GROW_STEPS = 10;
 // The merge ladder, smallest to biggest. `points` is the score for creating that planet,
 // so the Asteroid, which is only ever dropped, has none.
 export const PLANETS = [
-  { name: 'Asteroid', radius: 14, points: 0 },
-  { name: 'Moon', radius: 20, points: 10 },
-  { name: 'Mercury', radius: 27, points: 20 },
-  { name: 'Mars', radius: 34, points: 40 },
-  { name: 'Venus', radius: 43, points: 70 },
-  { name: 'Earth', radius: 53, points: 110 },
-  { name: 'Neptune', radius: 64, points: 160 },
-  { name: 'Uranus', radius: 76, points: 220 },
-  { name: 'Saturn', radius: 89, points: 290 },
-  { name: 'Jupiter', radius: 104, points: 370 },
-  { name: 'Sun', radius: 120, points: 500 },
+  { name: 'Asteroid', radius: 11, points: 0 },
+  { name: 'Moon', radius: 16, points: 10 },
+  { name: 'Mercury', radius: 22, points: 20 },
+  { name: 'Mars', radius: 27, points: 40 },
+  { name: 'Venus', radius: 34, points: 70 },
+  { name: 'Earth', radius: 42, points: 110 },
+  { name: 'Neptune', radius: 51, points: 160 },
+  { name: 'Uranus', radius: 61, points: 220 },
+  { name: 'Saturn', radius: 71, points: 290 },
+  { name: 'Jupiter', radius: 83, points: 370 },
+  { name: 'Sun', radius: 96, points: 500 },
 ];
 
 // Only the smallest planets can be dropped.

@@ -62,8 +62,9 @@ test('three touching planets merge only once', () => {
 
 /** Steps the game until two stacked Suns have made a Black Hole. */
 function makeBlackHole(game) {
-  game.addPlanet(SUN, CENTER, CONTAINER.bottom - 120);
-  game.addPlanet(SUN, CENTER, CONTAINER.bottom - 359.5);
+  const { radius } = PLANETS[SUN];
+  game.addPlanet(SUN, CENTER, CONTAINER.bottom - radius);
+  game.addPlanet(SUN, CENTER, CONTAINER.bottom - radius * 3 + 0.5);
   for (let i = 0; i < 60 && !game.blackHole; i++) game.step();
   assert.ok(game.blackHole, 'no Black Hole appeared');
 }

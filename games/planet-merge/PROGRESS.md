@@ -55,3 +55,9 @@
 - Checked: second finger, cancelled touch, release at the screen edge, tap bursts, pausing, and screens of 320x568, 667x375 and 768x1024.
 - Open question, Black Hole: a careful simulated player ended after 109 to 138 drops and never got past Saturn, but two Suns need about 330 drops. With planets 20% smaller, two of three runs reached Jupiter by about 117 drops and were still going when the test stopped. Not changed, needs a decision.
 - Next: Step 6 (zip, cover images, store text).
+
+## 2026-12-25: Balance change, planets 20% smaller
+- All planet sizes reduced by 20% (`PLANETS` in `src/config.js`), so games last longer and the Black Hole is easier to reach. Points and all other rules are unchanged.
+- Simulated careless games now end after 146 to 179 drops (86 to 131 before). A careful simulated player lasted 216 to 300 drops (109 to 138 before) and reached Jupiter in two of three games, but still made no Black Hole.
+- More planets fit now, 45 to 58 at the end of a game. The circle check was made cheaper to help with that. On a heavily slowed phone, an overfilled container of 50 planets still runs at about 30 fps.
+- Next: the owner plays it and decides if the balance feels right, then Step 6 (zip, cover images, store text).
