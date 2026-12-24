@@ -2,6 +2,8 @@ import Matter from 'matter-js';
 import {
   COMBO_WINDOW_STEPS,
   CONTAINER,
+  DANGER_LIMIT_STEPS,
+  DANGER_Y,
   DROP_COOLDOWN_STEPS,
   DROP_Y,
   DROPPABLE_LEVELS,
@@ -40,6 +42,7 @@ export class Game {
     this.score = 0;
     this.combo = 0;
     this.stepsSinceMerge = Infinity;
+    this.over = false;
     this.aimX = (CONTAINER.left + CONTAINER.right) / 2;
 
     this.engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
@@ -85,9 +88,9 @@ export class Game {
     this.aimX = x;
   }
 
-  /** Drops the held planet. Returns false while the next one is not ready yet. */
+  /** Drops the held planet. Returns false if there is none ready or the game is over. */
   drop() {
-    if (this.heldLevel === null) return false;
+    if (this.over || this.heldLevel === null) return false;
     this.addPlanet(this.heldLevel, this.heldX, DROP_Y);
     this.heldLevel = null;
     this.cooldown = DROP_COOLDOWN_STEPS;
@@ -106,6 +109,7 @@ export class Game {
       previousX: x,
       previousY: y,
       previousAngle: 0,
+      stepsInDanger: 0,
       removed: false,
     };
     body.planet = planet;
@@ -120,8 +124,10 @@ export class Game {
     this.planets.splice(this.planets.indexOf(planet), 1);
   }
 
-  /** Advances the game by exactly one fixed step (STEP_MS). */
+  /** Advances the game by exactly one fixed step (STEP_MS). Does nothing once it is over. */
   step() {
+    if (this.over) return;
+
     for (const planet of this.planets) {
       planet.previousX = planet.body.position.x;
       planet.previousY = planet.body.position.y;
@@ -133,10 +139,20 @@ export class Game {
     this.touchingPairs.length = 0;
     for (let i = 0; i < SUBSTEPS; i++) Engine.update(this.engine, STEP_MS / SUBSTEPS);
     for (const [a, b] of this.touchingPairs) this.tryMerge(a, b);
+    this.checkDanger();
 
     if (this.heldLevel === null && --this.cooldown <= 0) {
       this.heldLevel = this.nextLevel;
       this.nextLevel = this.pickLevel();
+    }
+  }
+
+  /** Each planet has its own timer, so planets falling past the line never add up. */
+  checkDanger() {
+    for (const planet of this.planets) {
+      const isAbove = planet.body.position.y - planet.radius < DANGER_Y;
+      planet.stepsInDanger = isAbove ? planet.stepsInDanger + 1 : 0;
+      if (planet.stepsInDanger > DANGER_LIMIT_STEPS) this.over = true;
     }
   }
 

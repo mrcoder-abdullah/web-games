@@ -4,27 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Cosmic Merge</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        overflow: hidden;
-        background: #0b1026;
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-        touch-action: none;
-        user-select: none;
-        -webkit-user-select: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-    </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <canvas id="game"></canvas>
+    <main id="overlay">
+      <div id="screens">
+        <section id="title-screen" class="screen">
+          <h1>Cosmic <span>Merge</span></h1>
+          <button id="play-button" type="button">Play</button>
+          <p id="title-best"></p>
+        </section>
+        <section id="over-screen" class="screen" hidden>
+          <div class="panel">
+            <h2>Game over</h2>
+            <p class="label">SCORE</p>
+            <p id="over-score"></p>
+            <p id="over-new-best">New best!</p>
+            <p id="over-best"></p>
+            <button id="again-button" type="button">Play again</button>
+          </div>
+        </section>
+      </div>
+    </main>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

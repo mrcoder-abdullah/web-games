@@ -1,0 +1,166 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1026;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Keeps #screens, which is wider than a phone before it is scaled, from widening the page. */
+#overlay {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Same size as VIEW in config.js. main.js scales it to sit exactly over the canvas,
+   so every length in here is in world units. */
+#screens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 460px;
+  height: 750px;
+  transform-origin: 0 0;
+  color: #ffffff;
+  font-family: ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', system-ui, sans-serif;
+  font-weight: bold;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.screen p,
+.screen h1,
+.screen h2 {
+  margin: 0;
+}
+
+.label {
+  color: #8f9be0;
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+button {
+  padding: 0 44px;
+  height: 66px;
+  border: 0;
+  border-radius: 33px;
+  background: linear-gradient(#ffdf5e, #ffb32e);
+  box-shadow: 0 6px 0 #c9791a;
+  color: #4a2508;
+  font: inherit;
+  font-size: 28px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+  filter: brightness(1.07);
+}
+
+button:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #c9791a;
+}
+
+button:focus-visible {
+  outline: 4px solid #ffffff;
+  outline-offset: 4px;
+}
+
+#title-screen h1 {
+  padding-top: 84px;
+  font-size: 74px;
+  line-height: 0.95;
+  text-shadow: 0 5px 0 #3b48a8;
+}
+
+#title-screen h1 span {
+  display: block;
+  color: #ffd23c;
+  text-shadow: 0 5px 0 #a85a14;
+}
+
+#title-screen button {
+  position: absolute;
+  top: 572px;
+  left: 50%;
+  width: 220px;
+  margin-left: -110px;
+}
+
+#title-best {
+  position: absolute;
+  top: 670px;
+  width: 100%;
+  font-size: 20px;
+}
+
+#over-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: appear 0.25s ease-out;
+}
+
+.panel {
+  width: 320px;
+  padding: 32px 0 40px;
+  border: 3px solid #6f7fd8;
+  border-radius: 28px;
+  background: rgba(16, 22, 54, 0.95);
+}
+
+.panel h2 {
+  margin-bottom: 20px;
+  font-size: 40px;
+}
+
+#over-score {
+  font-size: 60px;
+  line-height: 1.1;
+}
+
+#over-new-best {
+  color: #ffd23c;
+  font-size: 22px;
+}
+
+#over-best {
+  font-size: 20px;
+}
+
+.panel button {
+  margin-top: 28px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

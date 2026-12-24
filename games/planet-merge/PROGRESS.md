@@ -22,3 +22,14 @@
 - "Next" panel at the top right. The container moved down a little to make room for it and the score.
 - Tested in the browser at desktop size and 375px wide. Not yet tried on a real phone.
 - Next: Step 3 (game over, title screen, game over screen, best score).
+
+## 2026-12-25: Step 3, game over, screens and best score
+- Danger line near the top of the container. A planet reaching above it for more than 2 seconds in a row ends the game. Each planet has its own timer, so fast drops falling past the line never count.
+- Warning: the line and the planet's outline turn red as its time runs out. At the end the game freezes for 0.9 seconds, then the game over screen appears.
+- Title screen (name, Play, best score) and game over screen (score, best score or "New best!", Play again). They are HTML over the canvas: `src/screens.js`, `src/style.css`.
+- Best score is saved in localStorage as soon as it is beaten, and the game still works if storage is blocked: `src/storage.js`.
+- Fixed: on phones the HTML layer widened the page and sat out of place. The renderer now measures the canvas, not the window.
+- In 8 simulated games with careless play, the game ended after 79 to 113 drops and no planet left the container.
+- Tested full rounds in the browser at desktop size and 375px wide, and turning the screen in the middle of a game. Not yet tried on a real phone.
+- Still to do, not listed in any step: pause button and the settings screen (sound on/off). Best done in Step 4 together with the sounds.
+- Next: Step 4 (Black Hole, effects, sounds, screen shake).

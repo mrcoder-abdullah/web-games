@@ -8,6 +8,10 @@ export const CONTAINER = { left: 30, right: 430, top: 200, bottom: 720 };
 // Height at which the held planet waits before it is dropped.
 export const DROP_Y = 135;
 
+// A planet reaching above this line for longer than the limit ends the game.
+export const DANGER_Y = 225;
+export const DANGER_LIMIT_STEPS = 120;
+
 export const STEP_MS = 1000 / 60;
 
 // Physics updates per step. Smaller updates keep fast or crowded planets out of the walls.

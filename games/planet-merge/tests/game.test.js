@@ -1,25 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import Matter from 'matter-js';
 import {
   COMBO_WINDOW_STEPS,
   CONTAINER,
+  DANGER_LIMIT_STEPS,
+  DANGER_Y,
   DROP_COOLDOWN_STEPS,
   DROPPABLE_LEVELS,
   MAX_COMBO_MULTIPLIER,
   PLANETS,
 } from '../src/config.js';
 import { Game } from '../src/game.js';
+import { seededRandom } from './helpers.js';
 
 const CENTER = (CONTAINER.left + CONTAINER.right) / 2;
 const SUN = PLANETS.length - 1;
-
-function seededRandom(seed) {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) % 4294967296;
-    return state / 4294967296;
-  };
-}
 
 function run(game, steps) {
   for (let i = 0; i < steps; i++) game.step();
@@ -138,26 +134,67 @@ test('aiming outside the container still drops inside it', () => {
   }
 });
 
-test('planets stay inside the walls through long random games', () => {
-  for (let seed = 1; seed <= 5; seed++) {
-    const random = seededRandom(seed);
-    const game = new Game({ random });
-    let worst = 0;
-    for (let drops = 0; drops < 60; drops++) {
-      game.aim(CONTAINER.left + random() * (CONTAINER.right - CONTAINER.left));
-      game.drop();
-      for (let i = 0; i < 40; i++) {
-        game.step();
-        for (const { radius, body } of game.planets) {
-          worst = Math.max(
-            worst,
-            CONTAINER.left - (body.position.x - radius),
-            body.position.x + radius - CONTAINER.right,
-            body.position.y + radius - CONTAINER.bottom,
-          );
-        }
-      }
-    }
-    assert.ok(worst < 4, `seed ${seed}: a planet sank ${worst.toFixed(2)} units into a wall`);
+/** A planet pinned in place, with its top edge the given distance above the danger line. */
+function pinPlanet(game, distanceAboveLine) {
+  const { radius } = PLANETS[0];
+  const planet = game.addPlanet(0, CENTER, DANGER_Y + radius - distanceAboveLine);
+  Matter.Body.setStatic(planet.body, true);
+  return planet;
+}
+
+test('a planet above the danger line for too long ends the game', () => {
+  const game = new Game();
+  pinPlanet(game, 1);
+  run(game, DANGER_LIMIT_STEPS);
+  assert.equal(game.over, false);
+  game.step();
+  assert.equal(game.over, true);
+});
+
+test('a planet just below the danger line is safe', () => {
+  const game = new Game();
+  pinPlanet(game, -1);
+  run(game, DANGER_LIMIT_STEPS * 3);
+  assert.equal(game.over, false);
+});
+
+test('going back below the line resets the timer', () => {
+  const game = new Game();
+  const { body } = pinPlanet(game, 1);
+  run(game, DANGER_LIMIT_STEPS);
+  Matter.Body.translate(body, { x: 0, y: 10 });
+  game.step();
+  Matter.Body.translate(body, { x: 0, y: -10 });
+  run(game, DANGER_LIMIT_STEPS);
+  assert.equal(game.over, false);
+});
+
+test('dropping quickly into an empty container is never game over', () => {
+  const game = new Game({ random: seededRandom(3) });
+  for (let i = 0; i < 12; i++) {
+    game.aim(CONTAINER.left + (i % 4) * 130);
+    game.drop();
+    run(game, DROP_COOLDOWN_STEPS);
   }
+  assert.equal(game.over, false);
+});
+
+test('nothing moves or drops once the game is over', () => {
+  const game = new Game();
+  const falling = game.addPlanet(2, CENTER, 400);
+  game.over = true;
+  run(game, 10);
+  assert.equal(falling.body.position.y, 400);
+  assert.equal(game.drop(), false);
+});
+
+test('careless play fills the container and ends the game', () => {
+  const game = new Game({ random: seededRandom(5) });
+  let drops = 0;
+  while (!game.over && drops < 400) {
+    if (game.drop()) drops++;
+    run(game, DROP_COOLDOWN_STEPS);
+  }
+  assert.ok(game.over, 'still going after 400 drops');
+  assert.ok(drops > 15, `ended after only ${drops} drops`);
 });
