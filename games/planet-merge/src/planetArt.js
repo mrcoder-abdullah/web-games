@@ -3,8 +3,9 @@
 
 const TAU = Math.PI * 2;
 
-// How far each sprite reaches beyond the planet's edge, for Saturn's ring and the Sun's glow.
-const SPRITE_REACH = 1.36;
+// How far a sprite reaches, for planets with a ring, a glow or a bumpy edge. All other
+// sprites end at the planet's edge, which leaves fewer pixels to draw.
+const OVERFLOW_REACH = 1.36;
 
 const RING_TILT = -0.32;
 const RING_FLATNESS = 0.27;
@@ -251,11 +252,11 @@ function drawJupiter(ctx) {
 }
 
 function drawSun(ctx) {
-  const glow = ctx.createRadialGradient(0, 0, 0.95, 0, 0, SPRITE_REACH);
+  const glow = ctx.createRadialGradient(0, 0, 0.95, 0, 0, OVERFLOW_REACH);
   glow.addColorStop(0, 'rgba(255, 190, 60, 0.75)');
   glow.addColorStop(0.45, 'rgba(255, 150, 40, 0.25)');
   glow.addColorStop(1, 'rgba(255, 130, 30, 0)');
-  disc(ctx, 0, 0, SPRITE_REACH, glow);
+  disc(ctx, 0, 0, OVERFLOW_REACH, glow);
 
   const fire = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
   fire.addColorStop(0, '#fff2a0');
@@ -321,8 +322,8 @@ function drawShade(ctx) {
   disc(ctx, 0, 0, 1, shine);
 }
 
-function createSprite(pixelRadius, paint) {
-  const half = Math.ceil(pixelRadius * SPRITE_REACH) + 1;
+function createSprite(pixelRadius, reach, paint) {
+  const half = Math.ceil(pixelRadius * reach) + 1;
   const canvas = document.createElement('canvas');
   canvas.width = half * 2;
   canvas.height = half * 2;
@@ -339,9 +340,9 @@ function createSprite(pixelRadius, paint) {
  */
 export function createPlanetSprites(level, pixelRadius) {
   const { draw, overflow, glows } = ART[level];
-  const surface = createSprite(pixelRadius, (ctx) => {
+  const surface = createSprite(pixelRadius, overflow ? OVERFLOW_REACH : 1, (ctx) => {
     if (!overflow) clipToDisc(ctx);
     draw(ctx);
   });
-  return { surface, shade: glows ? null : createSprite(pixelRadius, drawShade) };
+  return { surface, shade: glows ? null : createSprite(pixelRadius, 1, drawShade) };
 }

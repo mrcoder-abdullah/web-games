@@ -44,3 +44,14 @@
 - Tested in the browser at desktop size and 375px wide. The sounds were measured (no clipping), but nobody has judged them by ear yet. Not yet tried on a real phone.
 - To check in Step 5: the Black Hole needs roughly 330 drops at best, so see whether real players ever reach it.
 - Next: Step 5 (mobile/touch testing, performance, bug fixes, polish).
+
+## 2026-12-25: Step 5, touch testing, performance and polish
+- Tested in Chrome with real touch events, a 375px screen and the processor slowed 6 times. Not yet tried on a real phone.
+- Performance: old and new build side by side, playing about 90 drops each. Work per frame fell from 6.9 to 1.7 ms, and slow frames from 6% to 0%. Results vary with what else the computer is doing (one older-build run had 53% slow frames, and new-build runs before the last change ranged from 0% to 65%), so only compare builds that run at the same time.
+  - `src/circleCollision.js` replaces matter-js's polygon comparison with exact circles, about 3 times faster.
+  - Planet pictures are painted ahead of time, one per frame. The Black Hole's noise is made once. Floating points are drawn once per label.
+- Because circles are now exact, each drop gets a sideways nudge of up to half a unit (`DROP_NUDGE`). Without it, planets dropped on one spot balance in a tower and end the game after about 14 drops.
+- Polish: a drop tapped up to a quarter second early happens as soon as the next planet is ready. The next planet grows into view. The pause button has a bigger touch area. Sound restarts by itself if the phone stopped it.
+- Checked: second finger, cancelled touch, release at the screen edge, tap bursts, pausing, and screens of 320x568, 667x375 and 768x1024.
+- Open question, Black Hole: a careful simulated player ended after 109 to 138 drops and never got past Saturn, but two Suns need about 330 drops. With planets 20% smaller, two of three runs reached Jupiter by about 117 drops and were still going when the test stopped. Not changed, needs a decision.
+- Next: Step 6 (zip, cover images, store text).

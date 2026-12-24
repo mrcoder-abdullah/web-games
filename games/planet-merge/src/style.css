@@ -3,6 +3,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #0b1026;
 }
 
@@ -155,6 +156,13 @@ button.sound-button:active {
   margin: 0 auto;
   border: solid #ffffff;
   border-width: 0 6px;
+}
+
+/* A bigger touch area than the button looks, for small screens. */
+#pause-button::after {
+  content: '';
+  position: absolute;
+  inset: -10px -14px -14px -10px;
 }
 
 #title-best {

@@ -17,16 +17,27 @@ function tone(ctx, out, { type = 'sine', from, to = from, start = 0, duration, v
   oscillator.stop(begin + duration + 0.02);
 }
 
+const noiseLoops = new WeakMap();
+
+/** One second of noise, made once and then repeated. Making it takes too long mid-game. */
+function noiseLoop(ctx) {
+  if (!noiseLoops.has(ctx)) {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noiseLoops.set(ctx, buffer);
+  }
+  return noiseLoops.get(ctx);
+}
+
 /** A rush of filtered noise. `peak` is how far through (0 to 1) it is loudest. */
 function whoosh(ctx, out, { from, to, duration, volume, peak = 0.1 }) {
   const begin = ctx.currentTime;
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
-  const samples = buffer.getChannelData(0);
-  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   const source = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
-  source.buffer = buffer;
+  source.buffer = noiseLoop(ctx);
+  source.loop = true;
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(from, begin);
   filter.frequency.exponentialRampToValueAtTime(to, begin + duration);
@@ -35,6 +46,7 @@ function whoosh(ctx, out, { from, to, duration, volume, peak = 0.1 }) {
   gain.gain.exponentialRampToValueAtTime(0.0001, begin + duration);
   source.connect(filter).connect(gain).connect(out);
   source.start(begin);
+  source.stop(begin + duration);
 }
 
 // One entry per event type from game.js.
@@ -96,6 +108,7 @@ export class SoundPlayer {
       this.out = this.ctx.createGain();
       this.out.gain.value = MASTER_VOLUME;
       this.out.connect(limiter).connect(this.ctx.destination);
+      noiseLoop(this.ctx);
     }
     this.ctx.resume().catch(() => {});
   }

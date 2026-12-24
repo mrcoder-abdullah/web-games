@@ -1,11 +1,14 @@
 import Matter from 'matter-js';
+import { createCircle } from './circleCollision.js';
 import {
   BLACK_HOLE,
   COMBO_WINDOW_STEPS,
   CONTAINER,
   DANGER_LIMIT_STEPS,
   DANGER_Y,
+  DROP_BUFFER_STEPS,
   DROP_COOLDOWN_STEPS,
+  DROP_NUDGE,
   DROP_Y,
   DROPPABLE_LEVELS,
   GROW_STEPS,
@@ -53,6 +56,8 @@ export class Game {
     this.planets = [];
     this.touchingPairs = [];
     this.cooldown = 0;
+    this.dropWaiting = false;
+    this.stepsHeld = 0;
     this.score = 0;
     this.combo = 0;
     this.stepsSinceMerge = Infinity;
@@ -62,7 +67,7 @@ export class Game {
     this.events = [];
     this.aimX = (CONTAINER.left + CONTAINER.right) / 2;
 
-    this.engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
+    this.engine = Engine.create();
     this.engine.gravity.y = 1.4;
     Composite.add(this.engine.world, this.createWalls());
 
@@ -107,8 +112,14 @@ export class Game {
 
   /** Drops the held planet. Returns false if there is none ready or the game is over. */
   drop() {
-    if (this.over || this.heldLevel === null) return false;
-    this.addPlanet(this.heldLevel, this.heldX, DROP_Y);
+    if (this.over) return false;
+    if (this.heldLevel === null) {
+      this.dropWaiting = this.cooldown <= DROP_BUFFER_STEPS;
+      return false;
+    }
+    const nudge = (this.random() * 2 - 1) * DROP_NUDGE;
+    const x = clampToContainer(this.heldX + nudge, PLANETS[this.heldLevel].radius);
+    this.addPlanet(this.heldLevel, x, DROP_Y);
     this.heldLevel = null;
     this.cooldown = DROP_COOLDOWN_STEPS;
     this.events.push({ type: 'drop' });
@@ -124,7 +135,7 @@ export class Game {
 
   /** A `radius` below the planet's full size makes it grow to full size over GROW_STEPS. */
   addPlanet(level, x, y, radius = PLANETS[level].radius) {
-    const body = Bodies.circle(x, y, radius, PLANET_PHYSICS);
+    const body = createCircle(x, y, radius, PLANET_PHYSICS);
     const growth = (PLANETS[level].radius - radius) / GROW_STEPS;
     const planet = {
       level,
@@ -167,9 +178,17 @@ export class Game {
     this.updateBlackHole();
     this.checkDanger();
 
-    if (this.heldLevel === null && --this.cooldown <= 0) {
-      this.heldLevel = this.nextLevel;
-      this.nextLevel = this.pickLevel();
+    this.stepsHeld++;
+    if (this.heldLevel === null && --this.cooldown <= 0) this.readyNextPlanet();
+  }
+
+  readyNextPlanet() {
+    this.heldLevel = this.nextLevel;
+    this.nextLevel = this.pickLevel();
+    this.stepsHeld = 0;
+    if (this.dropWaiting) {
+      this.dropWaiting = false;
+      this.drop();
     }
   }
 
@@ -192,6 +211,7 @@ export class Game {
     const factor = radius / planet.radius;
     Body.scale(planet.body, factor, factor);
     planet.radius = radius;
+    planet.body.radius = radius;
   }
 
   tryMerge(a, b) {

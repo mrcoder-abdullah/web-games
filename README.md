@@ -4,4 +4,4 @@ HTML5 web games for game portals (CrazyGames first, Poki later). Each game lives
 
 | Game | Folder | Status |
 |------|--------|--------|
-| Planet Merge (working title "Cosmic Merge") | [games/planet-merge](games/planet-merge) | Step 4 of 6 done: Black Hole, effects, sounds, pause |
+| Planet Merge (working title "Cosmic Merge") | [games/planet-merge](games/planet-merge) | Step 5 of 6 done: tested with touch, faster, polished |

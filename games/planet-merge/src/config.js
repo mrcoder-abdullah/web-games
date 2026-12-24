@@ -20,6 +20,14 @@ export const SUBSTEPS = 4;
 // Steps between a drop and the next planet appearing.
 export const DROP_COOLDOWN_STEPS = 30;
 
+// Largest sideways nudge given to each drop. Too small to see, but without it planets dropped
+// on the same spot would balance on top of each other in a tower.
+export const DROP_NUDGE = 0.5;
+
+// A drop asked for this close to the next planet being ready happens as soon as it is,
+// so players who tap quickly do not feel ignored.
+export const DROP_BUFFER_STEPS = 15;
+
 // Steps a merged planet takes to grow to full size. Appearing at full size would
 // shove its neighbours into the walls.
 export const GROW_STEPS = 10;

@@ -8,6 +8,28 @@ const SHAKE_DISTANCE = 16;
 // Merges from this level up are big enough to shake the screen a little.
 const SHAKE_FROM_LEVEL = 7;
 
+/** Outlined text, drawn once per popup. Drawing it again every frame is slow on phones. */
+function createLabel({ text, size, color }, font, pixelScale) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const style = `bold ${size * pixelScale}px ${font}`;
+  const outline = size * pixelScale * 0.2;
+  ctx.font = style;
+  canvas.width = Math.ceil(ctx.measureText(text).width + outline * 2);
+  canvas.height = Math.ceil(size * pixelScale * 1.5);
+  // Changing the canvas size resets its settings.
+  ctx.font = style;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = outline;
+  ctx.strokeStyle = 'rgba(11, 16, 38, 0.85)';
+  ctx.strokeText(text, canvas.width / 2, canvas.height / 2);
+  ctx.fillStyle = color;
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  return { canvas, pixelScale };
+}
+
 /** Everything that is only for show: particles, flashes, floating points and screen shake. */
 export class Effects {
   constructor({ reducedMotion = false } = {}) {
@@ -116,19 +138,17 @@ export class Effects {
       ctx.fill();
     }
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    for (const { text, x, y, size, color, age, life } of this.popups) {
+    const pixelScale = ctx.getTransform().a;
+    for (const popup of this.popups) {
+      const { x, y, age, life } = popup;
       const progress = age / life;
-      const grow = Math.min(1, 0.5 + age / 160);
+      popup.label ??= createLabel(popup, font, pixelScale);
+      const { canvas } = popup.label;
+      const grow = Math.min(1, 0.5 + age / 160) / popup.label.pixelScale;
+      const width = canvas.width * grow;
+      const height = canvas.height * grow;
       ctx.globalAlpha = Math.min(1, (1 - progress) * 2.5);
-      ctx.font = `bold ${size * grow}px ${font}`;
-      ctx.lineWidth = size * 0.2;
-      ctx.strokeStyle = 'rgba(11, 16, 38, 0.85)';
-      ctx.strokeText(text, x, y - progress * 34);
-      ctx.fillStyle = color;
-      ctx.fillText(text, x, y - progress * 34);
+      ctx.drawImage(canvas, x - width / 2, y - progress * 34 - height / 2, width, height);
     }
     ctx.globalAlpha = 1;
   }

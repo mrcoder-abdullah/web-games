@@ -112,6 +112,21 @@ test('a drop needs the next planet to be ready', () => {
   assert.equal(game.drop(), true);
 });
 
+test('a drop asked for just before the next planet is ready happens on its own', () => {
+  const game = new Game();
+  game.drop();
+  run(game, 1);
+  game.drop(); // far too early: ignored
+  run(game, DROP_COOLDOWN_STEPS + 5);
+  assert.equal(game.planets.length, 1);
+  game.drop();
+  run(game, DROP_COOLDOWN_STEPS - 5);
+  assert.equal(game.drop(), false);
+  run(game, 5);
+  assert.equal(game.heldLevel, null);
+  assert.equal(game.takeEvents().filter(({ type }) => type === 'drop').length, 3);
+});
+
 test('the previewed planet is the one you get next', () => {
   const game = new Game({ random: seededRandom(7) });
   for (let i = 0; i < 20; i++) {

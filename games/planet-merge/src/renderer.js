@@ -25,6 +25,9 @@ const COMBO_LABEL_STEPS = COMBO_WINDOW_STEPS * 2;
 // Planets only passing the danger line are gone well before this, so they cause no warning.
 const DANGER_WARNING_STEPS = 45;
 
+// Steps the next planet takes to grow into view above the container.
+const HELD_GROW_STEPS = 12;
+
 const STAR_COUNT = 90;
 // Screen widths per millisecond for the nearest stars: about two minutes to cross.
 const STAR_SPEED = 1 / 120000;
@@ -71,7 +74,7 @@ export class Renderer {
     this.scale = Math.min(clientWidth / VIEW.width, clientHeight / VIEW.height);
     this.offsetX = (clientWidth - VIEW.width * this.scale) / 2;
     this.offsetY = (clientHeight - VIEW.height * this.scale) / 2;
-    // Sprites are made for one exact size, so they are repainted when first needed again.
+    // Sprites are made for one exact size, so a new size needs new ones.
     this.sprites = [];
   }
 
@@ -81,6 +84,7 @@ export class Renderer {
 
   /** Clears the screen, draws the stars and switches to world units. */
   beginFrame(time) {
+    this.prepareOneSprite();
     const { ctx, pixelRatio, scale } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b1026';
@@ -115,7 +119,8 @@ export class Renderer {
     this.drawDangerLine(game);
     if (game.heldLevel !== null) {
       this.drawAimLine(game.heldX);
-      this.drawPlanet(game.heldLevel, game.heldX, DROP_Y, PLANETS[game.heldLevel].radius);
+      const size = Math.min(1, 0.4 + (game.stepsHeld + alpha) / HELD_GROW_STEPS);
+      this.drawPlanet(game.heldLevel, game.heldX, DROP_Y, PLANETS[game.heldLevel].radius * size);
     }
     // Biggest first, so Saturn's ring and the Sun's glow never cover a smaller planet.
     const backToFront = [...game.planets].sort((a, b) => b.level - a.level);
@@ -252,20 +257,34 @@ export class Renderer {
 
   drawPlanet(level, x, y, radius, angle = 0) {
     const { ctx } = this;
+    const { surface, shade } = this.spritesFor(level);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    this.stamp(surface, radius);
+    if (shade) {
+      ctx.rotate(-angle);
+      this.stamp(shade, radius);
+    }
+    ctx.restore();
+  }
+
+  spritesFor(level) {
     this.sprites[level] ??= createPlanetSprites(
       level,
       PLANETS[level].radius * this.scale * this.pixelRatio,
     );
-    const { surface, shade } = this.sprites[level];
-    ctx.save();
-    ctx.translate(x, y);
-    const size = surface.reach * radius;
-    ctx.rotate(angle);
-    ctx.drawImage(surface.canvas, -size, -size, size * 2, size * 2);
-    if (shade) {
-      ctx.rotate(-angle);
-      ctx.drawImage(shade.canvas, -size, -size, size * 2, size * 2);
-    }
-    ctx.restore();
+    return this.sprites[level];
+  }
+
+  /** Paints sprites ahead of time, one per frame, so a new planet never causes a hitch. */
+  prepareOneSprite() {
+    const missing = PLANETS.findIndex((_, level) => !this.sprites[level]);
+    if (missing !== -1) this.spritesFor(missing);
+  }
+
+  stamp({ canvas, reach }, radius) {
+    const size = reach * radius;
+    this.ctx.drawImage(canvas, -size, -size, size * 2, size * 2);
   }
 }

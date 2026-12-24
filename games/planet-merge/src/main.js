@@ -114,7 +114,10 @@ attachInput(canvas, {
     if (!paused) game?.aim(renderer.screenToWorldX(screenX));
   },
   onDrop: () => {
-    if (!paused) game?.drop();
+    if (paused || !game) return;
+    // Phones can stop the sound on their own, for example after a call. This restarts it.
+    sound.unlock();
+    game.drop();
   },
 });
 window.addEventListener('resize', resize);
