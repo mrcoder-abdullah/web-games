@@ -40,6 +40,13 @@ export class Effects {
     this.shake = 0;
   }
 
+  clear() {
+    this.particles = [];
+    this.flashes = [];
+    this.popups = [];
+    this.shake = 0;
+  }
+
   handle(event) {
     const { type, x, y, level, points, multiplier } = event;
     if (type === 'merge') {
@@ -59,6 +66,13 @@ export class Effects {
       this.burst(x, y, 20, 40, ['#c58bff', '#8fb0ff', '#ffffff']);
       this.flashes.push({ x, y, radius: 200, age: 0, life: 350 });
       this.addShake(0.5);
+    } else if (type === 'undo') {
+      // Whatever is still flying around belongs to a drop that never happened.
+      this.clear();
+    } else if (type === 'clear') {
+      const { radius } = PLANETS[level];
+      this.burst(x, y, radius, 24, PLANET_COLORS[level]);
+      this.flashes.push({ x, y, radius: radius * 1.8, age: 0, life: 350 });
     } else if (type === 'over') {
       this.addShake(0.45);
     }

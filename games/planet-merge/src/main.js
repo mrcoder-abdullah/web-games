@@ -2,6 +2,7 @@ import { STEP_MS } from './config.js';
 import { Effects } from './effects.js';
 import { Game } from './game.js';
 import { attachInput } from './input.js';
+import { isRewardedAdAvailable, showRewardedAd } from './portal.js';
 import { Renderer } from './renderer.js';
 import { Screens } from './screens.js';
 import { SoundPlayer } from './sound.js';
@@ -28,10 +29,14 @@ const screens = new Screens({
   onPause: pauseGame,
   onResume: resumeGame,
   onToggleSound: toggleSound,
+  onUndo: undoDrop,
+  onRescue: rescueGame,
+  onDeclineRescue: endGame,
 });
 
 let game = null; // null while the title screen is showing
 let paused = false;
+let adRunning = false;
 let bestScore = loadBestScore();
 let bestBeforeGame = bestScore;
 let lastTime = performance.now();
@@ -40,16 +45,21 @@ let unsimulated = 0;
 function startGame() {
   sound.unlock();
   game = new Game();
+  effects.clear();
   bestBeforeGame = bestScore;
   unsimulated = 0;
   screens.showPlaying();
 }
 
 function pauseGame() {
-  if (!game || game.over || paused) return;
+  if (!game || game.over || paused || adRunning) return;
   paused = true;
   sound.suspend();
   screens.showPaused();
+}
+
+function pauseIfHidden() {
+  if (document.hidden) pauseGame();
 }
 
 function resumeGame() {
@@ -64,19 +74,84 @@ function toggleSound() {
   screens.setSound(sound.enabled);
 }
 
-function stepGame() {
-  game.step();
+/** Stops the game for an ad. The result is whether the player earned the reward. */
+async function watchAd() {
+  adRunning = true;
+  sound.suspend();
+  let rewarded = false;
+  try {
+    rewarded = await showRewardedAd();
+  } catch {
+    // An ad that fails to play gives no reward, and the game goes on without it.
+  }
+  adRunning = false;
+  sound.unlock();
+  return rewarded;
+}
+
+async function undoDrop() {
+  if (adRunning || !game.canUndo) return;
+  if (game.undosLeft === 0) {
+    if (!isRewardedAdAvailable() || !(await watchAd())) return;
+    game.undosLeft++;
+  }
+  game.undo();
+  unsimulated = 0;
+  playEvents();
+  updateBestScore();
+  pauseIfHidden();
+}
+
+const canOfferRescue = () => !game.rescueUsed && isRewardedAdAvailable();
+
+async function rescueGame() {
+  if (adRunning) return;
+  if (!(await watchAd())) {
+    endGame();
+    return;
+  }
+  game.rescue();
+  unsimulated = 0;
+  screens.showPlaying();
+  playEvents();
+  pauseIfHidden();
+}
+
+function playEvents() {
   for (const event of game.takeEvents()) {
     effects.handle(event);
-    sound.play(event);
+    // The sad tune waits until the game is really over.
+    if (event.type !== 'over' || !canOfferRescue()) sound.play(event);
   }
+}
+
+/** Saved as it happens, so closing the page in the middle of a game does not lose it. */
+function updateBestScore() {
+  // Not simply the highest seen: an undo also takes back a best score it had made.
+  const best = Math.max(bestBeforeGame, game.score);
+  if (best === bestScore) return;
+  bestScore = best;
+  saveBestScore(bestScore);
+}
+
+function stepGame() {
+  game.step();
+  playEvents();
   if (game.blackHole) effects.holdShake(BLACK_HOLE_SHAKE);
-  // Saved as it happens, so closing the page in the middle of a game does not lose it.
-  if (game.score > bestScore) {
-    bestScore = game.score;
-    saveBestScore(bestScore);
-  }
-  if (game.over) setTimeout(showGameOver, GAME_OVER_DELAY_MS);
+  updateBestScore();
+  if (game.over) setTimeout(offerRescueOrEnd, GAME_OVER_DELAY_MS);
+}
+
+function offerRescueOrEnd() {
+  if (canOfferRescue()) screens.showRescueOffer();
+  else showGameOver();
+}
+
+/** The player turned the second chance down, or its ad did not play. */
+function endGame() {
+  if (adRunning) return;
+  sound.play({ type: 'over' });
+  showGameOver();
 }
 
 function showGameOver() {
@@ -95,7 +170,7 @@ function frame(time) {
   if (game === null) {
     renderer.drawTitle(time);
   } else {
-    if (!paused) {
+    if (!paused && !adRunning) {
       if (!game.over) unsimulated += elapsed;
       while (unsimulated >= STEP_MS && !game.over) {
         stepGame();
@@ -104,6 +179,11 @@ function frame(time) {
       effects.update(elapsed);
     }
     const alpha = game.over ? 1 : unsimulated / STEP_MS;
+    screens.setUndo({
+      undosLeft: game.undosLeft,
+      canUndo: game.canUndo,
+      adAvailable: isRewardedAdAvailable(),
+    });
     renderer.drawGame({ game, effects, bestScore, alpha, time, paused });
   }
   requestAnimationFrame(frame);
@@ -114,16 +194,14 @@ attachInput(canvas, {
     if (!paused) game?.aim(renderer.screenToWorldX(screenX));
   },
   onDrop: () => {
-    if (paused || !game) return;
+    if (paused || adRunning || !game) return;
     // Phones can stop the sound on their own, for example after a call. This restarts it.
     sound.unlock();
     game.drop();
   },
 });
 window.addEventListener('resize', resize);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseGame();
-});
+document.addEventListener('visibilitychange', pauseIfHidden);
 
 resize();
 screens.setSound(sound.enabled);

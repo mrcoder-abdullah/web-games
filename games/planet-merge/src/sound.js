@@ -83,6 +83,16 @@ export const SOUNDS = {
     }
   },
 
+  undo(ctx, out) {
+    tone(ctx, out, { from: 260, to: 620, duration: 0.16, volume: 0.3 });
+  },
+
+  rescue(ctx, out) {
+    for (const [i, note] of [392, 523, 659, 784].entries()) {
+      tone(ctx, out, { from: note, start: i * 0.08, duration: 0.3, volume: 0.25 });
+    }
+  },
+
   over(ctx, out) {
     for (const [i, note] of [392, 330, 262, 196].entries()) {
       tone(ctx, out, { type: 'triangle', from: note, start: i * 0.16, duration: 0.34, volume: 0.32 });

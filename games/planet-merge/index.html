@@ -16,12 +16,28 @@
           <button class="sound-button" type="button"></button>
           <p id="title-best"></p>
         </section>
-        <button id="pause-button" type="button" aria-label="Pause" hidden></button>
+        <div id="play-buttons" hidden>
+          <button id="undo-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3" />
+            </svg>
+            <span id="undo-badge"></span>
+          </button>
+          <button id="pause-button" type="button" aria-label="Pause"></button>
+        </div>
         <section id="pause-screen" class="screen" hidden>
           <div class="panel">
             <h2>Paused</h2>
             <button id="resume-button" type="button">Resume</button>
             <button class="sound-button" type="button"></button>
+          </div>
+        </section>
+        <section id="rescue-screen" class="screen" hidden>
+          <div class="panel">
+            <h2>One more chance!</h2>
+            <p id="rescue-text"></p>
+            <button id="rescue-button" type="button">Watch an ad to continue</button>
+            <button id="decline-button" type="button">No thanks</button>
           </div>
         </section>
         <section id="over-screen" class="screen" hidden>

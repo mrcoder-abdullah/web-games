@@ -15,9 +15,9 @@ const MAX_PIXEL_RATIO = 2;
 const WALL_WIDTH = 8;
 const FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 
-const NEXT_PANEL = { x: 288, y: 10, width: 84, height: 74 };
+const NEXT_PANEL = { x: 224, y: 10, width: 84, height: 74 };
 const NEXT_SCALE = 0.62;
-const BEST_X = 232;
+const NEXT_MAX_RADIUS = 23; // so an Earth does not cover the label
 
 // The combo label stays a little longer than the combo itself, so there is time to read it.
 const COMBO_LABEL_STEPS = COMBO_WINDOW_STEPS * 2;
@@ -132,6 +132,7 @@ export class Renderer {
       this.drawPlanet(planet.level, x, y, planet.radius, turn);
       this.drawWarning(planet, x, y);
     }
+    this.drawSafeDrops(game);
     if (game.blackHole) this.drawHole(game.blackHole, alpha);
     effects.draw(ctx, FONT);
     ctx.restore();
@@ -189,15 +190,33 @@ export class Renderer {
 
   drawDangerLine(game) {
     const { ctx } = this;
+    const { safeDrops } = game;
     const warning = Math.max(0, ...game.planets.map(warningLevel));
     ctx.beginPath();
     ctx.moveTo(CONTAINER.left + 6, DANGER_Y);
     ctx.lineTo(CONTAINER.right - 6, DANGER_Y);
-    ctx.strokeStyle = `rgba(255, 90, 100, ${0.4 + warning * 0.6})`;
+    ctx.strokeStyle =
+      safeDrops > 0 ? 'rgba(110, 230, 150, 0.8)' : `rgba(255, 90, 100, ${0.4 + warning * 0.6})`;
     ctx.lineWidth = 2 + warning * 2;
     ctx.setLineDash([12, 10]);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  /** Outlined and drawn over the planets, because the pile is high when this shows. */
+  drawSafeDrops({ safeDrops }) {
+    if (safeDrops === 0) return;
+    const { ctx } = this;
+    const text = safeDrops === 1 ? '1 safe drop' : `${safeDrops} safe drops`;
+    const x = (CONTAINER.left + CONTAINER.right) / 2;
+    const y = CONTAINER.top - 5;
+    ctx.font = `bold 17px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0b1026';
+    ctx.strokeText(text, x, y);
+    this.drawText(text, x, y, 17, '#8ff0ae', 'center');
   }
 
   /** Red outline that gets stronger as a planet runs out of time above the danger line. */
@@ -225,10 +244,9 @@ export class Renderer {
     const left = CONTAINER.left - WALL_WIDTH / 2;
     this.drawText('SCORE', left, 26, 13, '#8f9be0');
     this.drawText(game.score.toLocaleString('en-US'), left, 58, 32, '#ffffff');
-    this.drawText('BEST', BEST_X, 26, 13, '#8f9be0', 'center');
-    this.drawText(bestScore.toLocaleString('en-US'), BEST_X, 52, 20, '#d5daf7', 'center');
+    this.drawText(`BEST ${bestScore.toLocaleString('en-US')}`, left, 80, 14, '#8f9be0');
     if (game.comboMultiplier > 1 && game.stepsSinceMerge < COMBO_LABEL_STEPS) {
-      this.drawText(`Combo x${game.comboMultiplier}`, left, 80, 16, '#ffd23c');
+      this.drawText(`Combo x${game.comboMultiplier}`, left + 62, 26, 16, '#ffd23c');
     }
   }
 
@@ -240,7 +258,8 @@ export class Renderer {
     ctx.fillStyle = '#141b3d';
     ctx.fill();
     this.drawText('NEXT', x + width / 2, y + 18, 13, '#8f9be0', 'center');
-    this.drawPlanet(level, x + width / 2, y + 46, PLANETS[level].radius * NEXT_SCALE);
+    const radius = Math.min(PLANETS[level].radius * NEXT_SCALE, NEXT_MAX_RADIUS);
+    this.drawPlanet(level, x + width / 2, y + 47, radius);
   }
 
   drawAimLine(x) {

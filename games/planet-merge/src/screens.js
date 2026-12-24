@@ -1,19 +1,29 @@
+import { RESCUE } from './config.js';
+
 const element = (id) => document.getElementById(id);
 const format = (score) => score.toLocaleString('en-US');
 
-/** Title, pause and game over screens, and the pause button: HTML laid over the canvas. */
+/** All screens and the buttons shown during play: HTML laid over the canvas. */
 export class Screens {
-  constructor({ onPlay, onPause, onResume, onToggleSound }) {
+  constructor({ onPlay, onPause, onResume, onToggleSound, onUndo, onRescue, onDeclineRescue }) {
     this.root = element('screens');
     this.title = element('title-screen');
     this.pause = element('pause-screen');
+    this.rescue = element('rescue-screen');
     this.over = element('over-screen');
-    this.pauseButton = element('pause-button');
+    this.playButtons = element('play-buttons');
+    this.undoButton = element('undo-button');
+    this.undoBadge = element('undo-badge');
     this.soundButtons = document.querySelectorAll('.sound-button');
     element('play-button').addEventListener('click', onPlay);
     element('again-button').addEventListener('click', onPlay);
     element('resume-button').addEventListener('click', onResume);
-    this.pauseButton.addEventListener('click', onPause);
+    element('pause-button').addEventListener('click', onPause);
+    element('rescue-button').addEventListener('click', onRescue);
+    element('decline-button').addEventListener('click', onDeclineRescue);
+    element('rescue-text').textContent =
+      `Clear the ${RESCUE.removedPlanets} highest planets and get ${RESCUE.safeDrops} safe drops`;
+    this.undoButton.addEventListener('click', onUndo);
     for (const button of this.soundButtons) button.addEventListener('click', onToggleSound);
   }
 
@@ -28,11 +38,26 @@ export class Screens {
     }
   }
 
+  /** Called every frame, so it only touches the page when something changed. */
+  setUndo({ undosLeft, canUndo, adAvailable }) {
+    const state = `${undosLeft} ${canUndo} ${adAvailable}`;
+    if (state === this.undoState) return;
+    this.undoState = state;
+    const needsAd = undosLeft === 0;
+    this.undoButton.hidden = needsAd && !adAvailable;
+    this.undoButton.disabled = !canUndo;
+    this.undoButton.setAttribute(
+      'aria-label',
+      needsAd ? 'Watch an ad to undo the last drop' : `Undo the last drop, ${undosLeft} left`,
+    );
+    this.undoBadge.textContent = needsAd ? 'AD' : undosLeft;
+    this.undoBadge.classList.toggle('ad', needsAd);
+  }
+
   hideAll() {
-    this.title.hidden = true;
-    this.pause.hidden = true;
-    this.over.hidden = true;
-    this.pauseButton.hidden = true;
+    for (const part of [this.title, this.pause, this.rescue, this.over, this.playButtons]) {
+      part.hidden = true;
+    }
   }
 
   showTitle(bestScore) {
@@ -43,12 +68,17 @@ export class Screens {
 
   showPlaying() {
     this.hideAll();
-    this.pauseButton.hidden = false;
+    this.playButtons.hidden = false;
   }
 
   showPaused() {
     this.hideAll();
     this.pause.hidden = false;
+  }
+
+  showRescueOffer() {
+    this.hideAll();
+    this.rescue.hidden = false;
   }
 
   showGameOver({ score, bestScore, isNewBest }) {

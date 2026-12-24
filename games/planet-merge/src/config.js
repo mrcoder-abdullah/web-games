@@ -48,8 +48,18 @@ export const PLANETS = [
   { name: 'Sun', radius: 96, points: 500 },
 ];
 
-// Only the smallest planets can be dropped.
+// The five smallest planets are dropped equally often. Now and then it is an Earth instead.
 export const DROPPABLE_LEVELS = 5;
+export const RARE_DROP_LEVEL = 5;
+export const RARE_DROP_CHANCE = 0.12;
+
+export const FREE_UNDOS = 3;
+// How many drops can be taken back in a row.
+export const UNDO_HISTORY = 10;
+
+// The second chance after crossing the danger line, once per game: the highest planets
+// disappear, and the danger line does nothing until this many more have been dropped.
+export const RESCUE = { removedPlanets: 3, safeDrops: 4 };
 
 // A merge within this many steps of the last one continues the combo. The combo count
 // multiplies the points, up to the maximum.
@@ -59,7 +69,7 @@ export const MAX_COMBO_MULTIPLIER = 5;
 // Two Suns make a Black Hole. Its reach grows from nothing to `reach`; every planet whose
 // centre it touches is captured and spirals in. All times are in steps.
 export const BLACK_HOLE = {
-  points: 2000,
+  points: 10000,
   reach: 230,
   growSteps: 60,
   captureSteps: 110, // captures nothing new after this

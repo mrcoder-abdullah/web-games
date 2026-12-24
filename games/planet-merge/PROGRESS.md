@@ -61,3 +61,18 @@
 - Simulated careless games now end after 146 to 179 drops (86 to 131 before). A careful simulated player lasted 216 to 300 drops (109 to 138 before) and reached Jupiter in two of three games, but still made no Black Hole.
 - More planets fit now, 45 to 58 at the end of a game. The circle check was made cheaper to help with that. On a heavily slowed phone, an overfilled container of 50 planets still runs at about 30 fps.
 - Next: the owner plays it and decides if the balance feels right, then Step 6 (zip, cover images, store text).
+
+## 2026-12-25: Playtest changes: Earth drops, undo, second chance, ad placeholder
+- Earth is now a rare drop (12% of drops, `RARE_DROP_CHANCE` in `src/config.js`). Planet sizes are unchanged. This replaces the rule in `CLAUDE.md` that only the first 5 planets are dropped.
+- **Goal not reached: 1 in 4 games making a Black Hole.** Measured with simulated players that aim carefully and see the next planet, playing on through the second chance but not using undo:
+  - 12% Earths: a Sun in 15 of 31 games. No Black Hole in any run at 45% Earths or less, except 1 of 8 games at 20% with a less precise player.
+  - 60% Earths: 0 of 10 games. 80%: 8 of 16. So a fixed rate would have to be somewhere around 70%, which is not rare.
+  - 12%, raised to 70% while a Sun is in the container: 2 of 31 games. Not built.
+  - Why: at normal rates the container is full at about the planet mass that two Suns need, so a second Sun rarely fits. It needs another rule change, which is the owner's decision.
+- Undo button: 3 free per game, each takes back the last drop with its merges and points (also a best score it made). Up to 10 drops back in a row. After that, each watched ad gives one more undo.
+- Second chance, once per game: when the line is crossed, "Watch an ad to continue" removes the 3 highest planets and gives 4 safe drops, during which the danger line does nothing. Undo cannot go back past it. Numbers are in `RESCUE`.
+- Ads: `src/portal.js` is the only place for them. `showRewardedAd()` gives the reward at once for now, no SDK. Where `isRewardedAdAvailable()` is false, the ad undo and the second chance are hidden. To see that, open the game with `?ads=off`.
+- Black Hole: the bonus is now a fixed 10,000 points (was 2,000 times the combo). The game went on afterwards already, but the danger timers continued where they had stopped, so it could end right after. Now every planet gets its full 2 seconds again.
+- The top bar was rearranged to fit the undo button; the best score is now under the score.
+- Tested with real touches in Chrome at 375x667: every new flow with ads on, off, not watched and failing, and the touch checks from Step 5 again. Not yet tried on a real phone.
+- Next: the owner plays it and decides about the Black Hole, then Step 6 (zip, cover images, store text, SDK).

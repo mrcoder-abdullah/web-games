@@ -11,11 +11,16 @@ import {
   DROP_NUDGE,
   DROP_Y,
   DROPPABLE_LEVELS,
+  FREE_UNDOS,
   GROW_STEPS,
   MAX_COMBO_MULTIPLIER,
   PLANETS,
+  RARE_DROP_CHANCE,
+  RARE_DROP_LEVEL,
+  RESCUE,
   STEP_MS,
   SUBSTEPS,
+  UNDO_HISTORY,
 } from './config.js';
 
 const { Bodies, Body, Composite, Engine, Events } = Matter;
@@ -62,6 +67,10 @@ export class Game {
     this.combo = 0;
     this.stepsSinceMerge = Infinity;
     this.over = false;
+    this.undosLeft = FREE_UNDOS;
+    this.history = []; // the game just before each of the latest drops
+    this.rescueUsed = false;
+    this.safeDrops = 0;
     this.blackHole = null;
     // What happened in the latest step or drop, for effects and sounds. See takeEvents().
     this.events = [];
@@ -97,6 +106,7 @@ export class Game {
   }
 
   pickLevel() {
+    if (this.random() < RARE_DROP_CHANCE) return RARE_DROP_LEVEL;
     return Math.floor(this.random() * DROPPABLE_LEVELS);
   }
 
@@ -117,12 +127,86 @@ export class Game {
       this.dropWaiting = this.cooldown <= DROP_BUFFER_STEPS;
       return false;
     }
+    this.history.push(this.takeSnapshot());
+    if (this.history.length > UNDO_HISTORY) this.history.shift();
+    if (this.safeDrops > 0) this.safeDrops--;
+
     const nudge = (this.random() * 2 - 1) * DROP_NUDGE;
     const x = clampToContainer(this.heldX + nudge, PLANETS[this.heldLevel].radius);
     this.addPlanet(this.heldLevel, x, DROP_Y);
     this.heldLevel = null;
     this.cooldown = DROP_COOLDOWN_STEPS;
     this.events.push({ type: 'drop' });
+    return true;
+  }
+
+  takeSnapshot() {
+    return {
+      planets: this.planets.map(({ body, level, radius, growth }) => ({
+        level,
+        radius,
+        growth,
+        x: body.position.x,
+        y: body.position.y,
+        angle: body.angle,
+        velocity: Body.getVelocity(body),
+        spin: Body.getAngularVelocity(body),
+      })),
+      heldLevel: this.heldLevel,
+      nextLevel: this.nextLevel,
+      score: this.score,
+      combo: this.combo,
+      stepsSinceMerge: this.stepsSinceMerge,
+      safeDrops: this.safeDrops,
+      blackHole: structuredClone(this.blackHole),
+    };
+  }
+
+  restoreSnapshot({ planets, ...state }) {
+    for (const planet of [...this.planets]) this.removePlanet(planet);
+    for (const { level, x, y, radius, growth, angle, velocity, spin } of planets) {
+      const planet = this.addPlanet(level, x, y, radius);
+      planet.growth = growth;
+      planet.previousAngle = angle;
+      Body.setAngle(planet.body, angle);
+      Body.setVelocity(planet.body, velocity);
+      Body.setAngularVelocity(planet.body, spin);
+    }
+    Object.assign(this, state);
+    this.cooldown = 0;
+    this.dropWaiting = false;
+    this.stepsHeld = 0;
+  }
+
+  get canUndo() {
+    return !this.over && this.history.length > 0;
+  }
+
+  /** Takes back the last drop and everything it caused, including its points. */
+  undo() {
+    if (!this.canUndo || this.undosLeft === 0) return false;
+    this.undosLeft--;
+    this.restoreSnapshot(this.history.pop());
+    this.events = [{ type: 'undo' }];
+    return true;
+  }
+
+  /** The second chance: carries on after the game was over. Works once per game. */
+  rescue() {
+    if (!this.over || this.rescueUsed) return false;
+    this.rescueUsed = true;
+    this.over = false;
+    this.safeDrops = RESCUE.safeDrops;
+    // The past is gone, or an undo could bring back the pile that ended the game.
+    this.history = [];
+    const top = ({ body, radius }) => body.position.y - radius;
+    const highest = [...this.planets].sort((a, b) => top(a) - top(b));
+    for (const planet of highest.slice(0, RESCUE.removedPlanets)) {
+      const { x, y } = planet.body.position;
+      this.events.push({ type: 'clear', x, y, level: planet.level });
+      this.removePlanet(planet);
+    }
+    this.events.push({ type: 'rescue' });
     return true;
   }
 
@@ -194,8 +278,12 @@ export class Game {
 
   /** Each planet has its own timer, so planets falling past the line never add up. */
   checkDanger() {
-    // The Black Hole is about to make room, so the timers wait for it.
-    if (this.blackHole) return;
+    // No danger while a Black Hole makes room or while safe drops are left. Every planet
+    // gets its full time again afterwards.
+    if (this.blackHole || this.safeDrops > 0) {
+      for (const planet of this.planets) planet.stepsInDanger = 0;
+      return;
+    }
     for (const planet of this.planets) {
       const isAbove = planet.body.position.y - planet.radius < DANGER_Y;
       planet.stepsInDanger = isAbove ? planet.stepsInDanger + 1 : 0;
@@ -227,8 +315,8 @@ export class Game {
       this.removePlanet(a);
       this.removePlanet(b);
       this.blackHole = { x, y, age: 0, captured: [] };
-      const points = this.scoreMerge(BLACK_HOLE.points);
-      this.events.push({ type: 'blackHoleStart', x, y, points });
+      this.score += BLACK_HOLE.points;
+      this.events.push({ type: 'blackHoleStart', x, y, points: BLACK_HOLE.points });
       return;
     }
 

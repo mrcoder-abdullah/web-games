@@ -9,8 +9,12 @@ import {
   DANGER_Y,
   DROP_COOLDOWN_STEPS,
   DROPPABLE_LEVELS,
+  FREE_UNDOS,
   MAX_COMBO_MULTIPLIER,
   PLANETS,
+  RARE_DROP_CHANCE,
+  RARE_DROP_LEVEL,
+  RESCUE,
 } from '../src/config.js';
 import { Game } from '../src/game.js';
 import { seededRandom } from './helpers.js';
@@ -169,10 +173,137 @@ test('the combo multiplier has a limit', () => {
   assert.equal(game.comboMultiplier, MAX_COMBO_MULTIPLIER);
 });
 
-test('only the smallest planets are handed out', () => {
+test('the smallest planets are handed out equally often, and now and then an Earth', () => {
   const game = new Game({ random: seededRandom(1) });
-  const seen = new Set(Array.from({ length: 500 }, () => game.pickLevel()));
-  assert.deepEqual([...seen].sort(), Array.from({ length: DROPPABLE_LEVELS }, (_, i) => i));
+  const picks = 20000;
+  const counts = Array(PLANETS.length).fill(0);
+  for (let i = 0; i < picks; i++) counts[game.pickLevel()]++;
+  assert.equal(PLANETS[RARE_DROP_LEVEL].name, 'Earth');
+  counts.forEach((count, level) => {
+    let expected = 0;
+    if (level < DROPPABLE_LEVELS) expected = (1 - RARE_DROP_CHANCE) / DROPPABLE_LEVELS;
+    if (level === RARE_DROP_LEVEL) expected = RARE_DROP_CHANCE;
+    assert.ok(Math.abs(count / picks - expected) < 0.015, `${PLANETS[level].name}: ${count}`);
+  });
+});
+
+/** Everything the player can see, for comparing two moments. */
+function visibleState(game) {
+  return {
+    planets: game.planets.map(({ level, body }) => [level, body.position.x, body.position.y]),
+    held: game.heldLevel,
+    next: game.nextLevel,
+    score: game.score,
+  };
+}
+
+function dropAt(game, x) {
+  game.aim(x);
+  assert.equal(game.drop(), true);
+}
+
+test('an undo takes back the last drop, its merges and its points', () => {
+  const game = new Game({ random: seededRandom(2) });
+  game.addPlanet(3, CENTER, CONTAINER.bottom - PLANETS[3].radius);
+  run(game, 60);
+  game.heldLevel = 3;
+  const before = visibleState(game);
+  dropAt(game, CENTER);
+  run(game, 120);
+  assert.equal(game.score, PLANETS[4].points);
+  assert.equal(game.undo(), true);
+  assert.deepEqual(visibleState(game), before);
+  assert.equal(game.drop(), true, 'the planet must be ready to drop again');
+});
+
+test('undos go back one drop at a time and run out', () => {
+  const game = new Game({ random: seededRandom(4) });
+  assert.equal(game.undo(), false, 'nothing to undo yet');
+  assert.equal(game.undosLeft, FREE_UNDOS);
+  const states = [];
+  for (let i = 0; i < FREE_UNDOS + 2; i++) {
+    states.push(visibleState(game));
+    dropAt(game, CONTAINER.left + 60 + i * 60);
+    run(game, 90);
+  }
+  for (let i = 0; i < FREE_UNDOS; i++) {
+    assert.equal(game.undo(), true);
+    assert.deepEqual(visibleState(game), states.pop());
+  }
+  assert.equal(game.canUndo, true);
+  assert.equal(game.undo(), false, 'no undos left');
+  game.undosLeft++;
+  assert.equal(game.undo(), true, 'an extra undo works');
+  assert.deepEqual(visibleState(game), states.pop());
+});
+
+test('an undo works while a Black Hole is open', () => {
+  const game = new Game({ random: seededRandom(6) });
+  const { radius } = PLANETS[SUN];
+  game.addPlanet(SUN, CENTER, CONTAINER.bottom - radius);
+  run(game, 30);
+  dropAt(game, CONTAINER.left);
+  game.addPlanet(SUN, CENTER, CONTAINER.bottom - radius * 3 + 0.5);
+  run(game, 20);
+  assert.ok(game.blackHole);
+  game.undo();
+  assert.equal(game.blackHole, null);
+  assert.equal(game.score, 0);
+  run(game, 60);
+  assert.deepEqual(levelsOf(game), [SUN]);
+});
+
+/** Plays without aiming until the game is over. */
+function playUntilOver(game) {
+  for (let i = 0; i < 400 && !game.over; i++) {
+    game.drop();
+    run(game, DROP_COOLDOWN_STEPS);
+  }
+  assert.ok(game.over);
+}
+
+test('the second chance clears the top and gives safe drops, once per game', () => {
+  const game = new Game({ random: seededRandom(5) });
+  assert.equal(game.rescue(), false, 'only after the game is over');
+  playUntilOver(game);
+  const { score } = game;
+  const before = [...game.planets];
+  const top = ({ body, radius }) => body.position.y - radius;
+  assert.equal(game.rescue(), true);
+  assert.equal(game.over, false);
+  assert.equal(game.score, score);
+  assert.equal(game.planets.length, before.length - RESCUE.removedPlanets);
+  const removed = before.filter((planet) => planet.removed);
+  assert.ok(Math.max(...removed.map(top)) <= Math.min(...game.planets.map(top)));
+  assert.equal(game.canUndo, false, 'an undo must not bring the old pile back');
+
+  for (let i = 0; i < RESCUE.safeDrops; i++) {
+    run(game, DANGER_LIMIT_STEPS * 2);
+    assert.equal(game.over, false, `ended before safe drop ${i + 1}`);
+    dropAt(game, CENTER);
+  }
+  assert.equal(game.safeDrops, 0);
+  playUntilOver(game);
+  assert.equal(game.rescue(), false, 'only once');
+  assert.equal(game.over, true);
+});
+
+test('the game goes on after a Black Hole, even with a pile above the line', () => {
+  const game = new Game({ random: seededRandom(8) });
+  const { body } = pinPlanet(game, 1);
+  run(game, DANGER_LIMIT_STEPS - 10);
+  makeBlackHole(game);
+  while (game.blackHole) game.step();
+  assert.equal(game.score, BLACK_HOLE.points);
+  run(game, DANGER_LIMIT_STEPS - 10);
+  assert.equal(game.over, false, 'the pile must get its full time again');
+  Matter.Body.translate(body, { x: 0, y: 60 });
+  for (let i = 0; i < 5; i++) {
+    dropAt(game, CONTAINER.left + 60 + i * 70);
+    run(game, 60);
+  }
+  assert.equal(game.over, false);
+  assert.ok(game.score >= BLACK_HOLE.points);
 });
 
 test('aiming outside the container still drops inside it', () => {
