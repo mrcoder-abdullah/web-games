@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cosmic Merge</title>
+    <script type="module" crossorigin src="./assets/index-C6ghrErZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CoQjII4N.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <main id="overlay">
+      <div id="screens">
+        <section id="title-screen" class="screen">
+          <h1>Cosmic <span>Merge</span></h1>
+          <button id="play-button" type="button">Play</button>
+          <button class="sound-button" type="button"></button>
+          <p id="title-best"></p>
+        </section>
+        <button id="pause-button" type="button" aria-label="Pause" hidden></button>
+        <section id="pause-screen" class="screen" hidden>
+          <div class="panel">
+            <h2>Paused</h2>
+            <button id="resume-button" type="button">Resume</button>
+            <button class="sound-button" type="button"></button>
+          </div>
+        </section>
+        <section id="over-screen" class="screen" hidden>
+          <div class="panel">
+            <h2>Game over</h2>
+            <p class="label">SCORE</p>
+            <p id="over-score"></p>
+            <p id="over-new-best">New best!</p>
+            <p id="over-best"></p>
+            <button id="again-button" type="button">Play again</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
