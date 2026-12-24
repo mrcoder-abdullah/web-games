@@ -1,5 +1,6 @@
 const BEST_SCORE_KEY = 'planet-merge.bestScore';
 const SOUND_KEY = 'planet-merge.sound';
+const MUSIC_KEY = 'planet-merge.music';
 
 // Storage can be blocked or full (private windows, portal frames). The game must still
 // work then, just without remembering anything after the page is closed.
@@ -35,4 +36,12 @@ export function loadSoundEnabled() {
 
 export function saveSoundEnabled(enabled) {
   write(SOUND_KEY, enabled ? 'on' : 'off');
+}
+
+export function loadMusicEnabled() {
+  return read(MUSIC_KEY) !== 'off';
+}
+
+export function saveMusicEnabled(enabled) {
+  write(MUSIC_KEY, enabled ? 'on' : 'off');
 }

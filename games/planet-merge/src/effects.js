@@ -1,9 +1,10 @@
-import { PLANETS, STEP_MS } from './config.js';
+import { PLANETS, STEP_MS, VIEW } from './config.js';
 import { PLANET_COLORS } from './planetArt.js';
 
 const TAU = Math.PI * 2;
 const MAX_PARTICLES = 350;
 const SHAKE_DISTANCE = 16;
+const VANISH_MS = 280;
 
 // Merges from this level up are big enough to shake the screen a little.
 const SHAKE_FROM_LEVEL = 7;
@@ -37,6 +38,7 @@ export class Effects {
     this.particles = [];
     this.flashes = [];
     this.popups = [];
+    this.vanishing = []; // planets on their way out, drawn by the renderer
     this.shake = 0;
   }
 
@@ -44,6 +46,7 @@ export class Effects {
     this.particles = [];
     this.flashes = [];
     this.popups = [];
+    this.vanishing = [];
     this.shake = 0;
   }
 
@@ -59,8 +62,8 @@ export class Effects {
     } else if (type === 'blackHoleStart') {
       this.burst(x, y, PLANETS.at(-1).radius, 60, ['#ffd23c', '#ff8a2a', '#c58bff', '#ffffff']);
       this.flashes.push({ x, y, radius: 420, age: 0, life: 500 });
-      this.popup('Black Hole!', 230, y - 170, 46, '#e6c8ff', 2200);
-      this.popup(`+${points.toLocaleString('en-US')}`, 230, y - 125, 36, '#ffd23c', 2200);
+      this.popup('Black Hole!', VIEW.width / 2, y - 170, 46, '#e6c8ff', 2200);
+      this.popup(`+${points.toLocaleString('en-US')}`, VIEW.width / 2, y - 125, 36, '#ffd23c', 2200);
       this.addShake(1);
     } else if (type === 'blackHoleEnd') {
       this.burst(x, y, 20, 40, ['#c58bff', '#8fb0ff', '#ffffff']);
@@ -69,10 +72,11 @@ export class Effects {
     } else if (type === 'undo') {
       // Whatever is still flying around belongs to a drop that never happened.
       this.clear();
-    } else if (type === 'clear') {
-      const { radius } = PLANETS[level];
-      this.burst(x, y, radius, 24, PLANET_COLORS[level]);
-      this.flashes.push({ x, y, radius: radius * 1.8, age: 0, life: 350 });
+    } else if (type === 'vanish') {
+      const { radius, angle } = event;
+      this.vanishing.push({ level, x, y, radius, angle, age: 0, life: VANISH_MS });
+      this.burst(x, y, radius, 16, PLANET_COLORS[level]);
+      this.flashes.push({ x, y, radius: radius * 1.8 + 12, age: 0, life: 350 });
     } else if (type === 'over') {
       this.addShake(0.45);
     }
@@ -117,7 +121,7 @@ export class Effects {
       particle.speedX *= slowdown;
       particle.speedY = particle.speedY * slowdown + 0.0001 * elapsedMs;
     }
-    for (const name of ['particles', 'flashes', 'popups']) {
+    for (const name of ['particles', 'flashes', 'popups', 'vanishing']) {
       for (const item of this[name]) item.age += elapsedMs;
       this[name] = this[name].filter(({ age, life }) => age < life);
     }

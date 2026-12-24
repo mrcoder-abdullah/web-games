@@ -87,6 +87,13 @@ export const SOUNDS = {
     tone(ctx, out, { from: 260, to: 620, duration: 0.16, volume: 0.3 });
   },
 
+  clearSmall(ctx, out) {
+    whoosh(ctx, out, { from: 500, to: 5000, duration: 0.45, volume: 0.22, peak: 0.4 });
+    for (const [i, note] of [784, 988, 1175, 1568].entries()) {
+      tone(ctx, out, { from: note, start: i * 0.05, duration: 0.22, volume: 0.14 });
+    }
+  },
+
   rescue(ctx, out) {
     for (const [i, note] of [392, 523, 659, 784].entries()) {
       tone(ctx, out, { from: note, start: i * 0.08, duration: 0.3, volume: 0.25 });

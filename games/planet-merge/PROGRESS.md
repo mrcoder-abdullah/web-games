@@ -76,3 +76,16 @@
 - The top bar was rearranged to fit the undo button; the best score is now under the score.
 - Tested with real touches in Chrome at 375x667: every new flow with ads on, off, not watched and failing, and the touch checks from Step 5 again. Not yet tried on a real phone.
 - Next: the owner plays it and decides about the Black Hole, then Step 6 (zip, cover images, store text, SDK).
+
+## 2026-12-25: Wider container, "clear small planets", space background, music
+- The container is 20% wider (`CONTAINER`, `VIEW` in `src/config.js`), Earth stays at 12%. Measured in about 80 simulated games per width: a Black Hole in 10% of games (8 of 83) and a Sun in 78%, against 0 of 82 and 38% before. 10% wider gave 3 of 81, 30% wider 6 of 81. The owner decided that about 1 in 10 is right, so balance tuning is finished. These games were played without the new power-up, which probably makes a Black Hole somewhat more likely.
+- Planets look about 15% smaller on a phone in portrait. Buttons, score and panels were enlarged in world units to make up for it.
+- New power-up, "clear small planets": after a rewarded ad it removes the 5 smallest planets, twice per game (`CLEAR`). No points. It is greyed out with fewer than 5 planets. Undo cannot go back past it, or it would bring the planets back. Hidden when ads are off.
+- `src/background.js`: nebulas, two galaxies and three far planets that drift slowly behind the stars. They are painted once per screen size and then only moved.
+- `src/music.js`: a 54 second ambient loop, composed for this game and made in code with Web Audio. **There are no music files and no licences to track.** It starts after Play, stops when paused or in a hidden tab, and is much quieter than the merge sounds (`MUSIC_VOLUME`).
+- The sound button is now two: "Effects" and "Music". Both choices are remembered.
+- Speed on a simulated phone (375x667, Chrome):
+  - Normal play stays at 60 fps with the processor slowed 6 times, the same as the version before. The background makes no measurable difference.
+  - With the container full, at the very end of a game: 60 fps at 4 times slower, about 40 at 6 times slower (48 with the old width). The physics of more planets causes this.
+- Tested with real touches: the power-up, music, undo, second chance, Black Hole, ads off, not watched and failing, and the touch checks from Step 5. Not yet tried on a real phone. Nobody has judged the music by ear yet.
+- Next: the owner plays it, then Step 6 (zip, cover images, store text, SDK).

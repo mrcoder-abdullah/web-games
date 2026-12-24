@@ -1,9 +1,9 @@
 // All sizes are in world units. The renderer scales the world to fit the screen.
 
-export const VIEW = { width: 460, height: 750 };
+export const VIEW = { width: 540, height: 750 };
 
 // Inner edges of the container.
-export const CONTAINER = { left: 30, right: 430, top: 200, bottom: 720 };
+export const CONTAINER = { left: 30, right: 510, top: 200, bottom: 720 };
 
 // Height at which the held planet waits before it is dropped.
 export const DROP_Y = 135;
@@ -56,6 +56,9 @@ export const RARE_DROP_CHANCE = 0.12;
 export const FREE_UNDOS = 3;
 // How many drops can be taken back in a row.
 export const UNDO_HISTORY = 10;
+
+// The "clear small planets" power-up: each use removes this many of the smallest planets.
+export const CLEAR = { uses: 2, planets: 5 };
 
 // The second chance after crossing the danger line, once per game: the highest planets
 // disappear, and the danger line does nothing until this many more have been dropped.

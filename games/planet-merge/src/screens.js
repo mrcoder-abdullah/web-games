@@ -1,20 +1,34 @@
-import { RESCUE } from './config.js';
+import { CLEAR, RESCUE } from './config.js';
 
 const element = (id) => document.getElementById(id);
 const format = (score) => score.toLocaleString('en-US');
 
 /** All screens and the buttons shown during play: HTML laid over the canvas. */
 export class Screens {
-  constructor({ onPlay, onPause, onResume, onToggleSound, onUndo, onRescue, onDeclineRescue }) {
+  constructor({
+    onPlay,
+    onPause,
+    onResume,
+    onToggleSound,
+    onToggleMusic,
+    onUndo,
+    onClearSmall,
+    onRescue,
+    onDeclineRescue,
+  }) {
     this.root = element('screens');
     this.title = element('title-screen');
     this.pause = element('pause-screen');
     this.rescue = element('rescue-screen');
     this.over = element('over-screen');
     this.playButtons = element('play-buttons');
+    this.clearButton = element('clear-button');
+    this.clearBadge = element('clear-badge');
+    this.clearAd = element('clear-ad');
     this.undoButton = element('undo-button');
     this.undoBadge = element('undo-badge');
     this.soundButtons = document.querySelectorAll('.sound-button');
+    this.musicButtons = document.querySelectorAll('.music-button');
     element('play-button').addEventListener('click', onPlay);
     element('again-button').addEventListener('click', onPlay);
     element('resume-button').addEventListener('click', onResume);
@@ -24,7 +38,9 @@ export class Screens {
     element('rescue-text').textContent =
       `Clear the ${RESCUE.removedPlanets} highest planets and get ${RESCUE.safeDrops} safe drops`;
     this.undoButton.addEventListener('click', onUndo);
+    this.clearButton.addEventListener('click', onClearSmall);
     for (const button of this.soundButtons) button.addEventListener('click', onToggleSound);
+    for (const button of this.musicButtons) button.addEventListener('click', onToggleMusic);
   }
 
   /** Lines the screens up with the world drawn on the canvas. */
@@ -34,8 +50,29 @@ export class Screens {
 
   setSound(enabled) {
     for (const button of this.soundButtons) {
-      button.textContent = enabled ? 'Sound: on' : 'Sound: off';
+      button.textContent = enabled ? 'Effects: on' : 'Effects: off';
     }
+  }
+
+  setMusic(enabled) {
+    for (const button of this.musicButtons) {
+      button.textContent = enabled ? 'Music: on' : 'Music: off';
+    }
+  }
+
+  /** Called every frame, like setUndo. */
+  setClearSmall({ clearsLeft, canClearSmall, adAvailable }) {
+    const state = `${clearsLeft} ${canClearSmall} ${adAvailable}`;
+    if (state === this.clearState) return;
+    this.clearState = state;
+    this.clearButton.hidden = !adAvailable;
+    this.clearButton.disabled = !canClearSmall;
+    this.clearButton.setAttribute(
+      'aria-label',
+      `Watch an ad to remove the ${CLEAR.planets} smallest planets, ${clearsLeft} left`,
+    );
+    this.clearBadge.textContent = clearsLeft;
+    this.clearAd.hidden = clearsLeft === 0;
   }
 
   /** Called every frame, so it only touches the page when something changed. */

@@ -35,7 +35,7 @@ canvas {
   position: absolute;
   top: 0;
   left: 0;
-  width: 460px;
+  width: 540px;
   height: 750px;
   transform-origin: 0 0;
   color: #ffffff;
@@ -94,8 +94,8 @@ button:focus-visible {
 }
 
 #title-screen h1 {
-  padding-top: 84px;
-  font-size: 74px;
+  padding-top: 72px;
+  font-size: 86px;
   line-height: 0.95;
   text-shadow: 0 5px 0 #3b48a8;
 }
@@ -110,13 +110,13 @@ button:focus-visible {
   position: absolute;
   top: 564px;
   left: 50%;
-  width: 220px;
-  margin-left: -110px;
+  width: 250px;
+  margin-left: -125px;
 }
 
-.sound-button,
+.toggles button,
 #decline-button {
-  height: 44px;
+  height: 48px;
   padding: 0 26px;
   background: #27316b;
   box-shadow: 0 4px 0 #171e47;
@@ -124,50 +124,63 @@ button:focus-visible {
   font-size: 18px;
 }
 
-.sound-button:active,
+.toggles button:active,
 #decline-button:active {
   box-shadow: 0 0 0 #171e47;
 }
 
-#title-screen .sound-button {
+.toggles {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.toggles button {
+  width: 136px;
+  padding: 0;
+}
+
+#title-screen .toggles {
   position: absolute;
-  top: 652px;
-  left: 50%;
-  width: 150px;
-  margin-left: -75px;
+  top: 650px;
+  width: 100%;
 }
 
 #play-buttons button {
   position: absolute;
   top: 10px;
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #27316b;
   box-shadow: 0 4px 0 #171e47;
 }
 
+#clear-button {
+  left: 318px;
+}
+
 #undo-button {
-  left: 320px;
+  left: 387px;
 }
 
 #pause-button {
-  left: 382px;
+  left: 456px;
 }
 
-#undo-button:disabled {
+#play-buttons button:disabled {
   cursor: default;
   filter: none;
 }
 
-#undo-button:disabled > * {
+#play-buttons button:disabled > * {
   opacity: 0.4;
 }
 
-#undo-button svg {
+#play-buttons svg {
   display: block;
-  width: 28px;
+  width: 32px;
   margin: 0 auto;
   fill: none;
   stroke: #ffffff;
@@ -176,21 +189,26 @@ button:focus-visible {
   stroke-linejoin: round;
 }
 
-#undo-badge {
+.badge {
   position: absolute;
-  right: -5px;
-  bottom: -9px;
+  right: -4px;
+  bottom: -10px;
   box-sizing: border-box;
   min-width: 23px;
   padding: 0 5px;
   border-radius: 12px;
   background: #6f7fd8;
   color: #ffffff;
-  font-size: 15px;
-  line-height: 23px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
-#undo-badge.ad {
+#clear-ad {
+  right: auto;
+  left: -4px;
+}
+
+.badge.ad {
   background: #ffd23c;
   color: #4a2508;
 }
@@ -200,7 +218,7 @@ button:focus-visible {
   content: '';
   display: block;
   width: 6px;
-  height: 20px;
+  height: 23px;
   margin: 0 auto;
   border: solid #ffffff;
   border-width: 0 6px;
@@ -215,7 +233,7 @@ button:focus-visible {
 
 #title-best {
   position: absolute;
-  top: 712px;
+  top: 714px;
   width: 100%;
   font-size: 20px;
 }
@@ -231,6 +249,7 @@ button:focus-visible {
 
 .panel {
   width: 320px;
+  transform: scale(1.15);
   padding: 32px 0 40px;
   border: 3px solid #6f7fd8;
   border-radius: 28px;
@@ -267,7 +286,7 @@ button:focus-visible {
   }
 }
 
-#pause-screen .panel button,
+#pause-screen #resume-button,
 #rescue-screen .panel button {
   display: block;
   margin: 0 auto;
@@ -290,6 +309,6 @@ button:focus-visible {
 }
 
 #rescue-screen .panel #decline-button,
-#pause-screen .panel .sound-button {
+#pause-screen .toggles button {
   margin-top: 28px;
 }

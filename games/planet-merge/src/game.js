@@ -2,6 +2,7 @@ import Matter from 'matter-js';
 import { createCircle } from './circleCollision.js';
 import {
   BLACK_HOLE,
+  CLEAR,
   COMBO_WINDOW_STEPS,
   CONTAINER,
   DANGER_LIMIT_STEPS,
@@ -70,6 +71,7 @@ export class Game {
     this.undosLeft = FREE_UNDOS;
     this.history = []; // the game just before each of the latest drops
     this.rescueUsed = false;
+    this.clearsLeft = CLEAR.uses;
     this.safeDrops = 0;
     this.blackHole = null;
     // What happened in the latest step or drop, for effects and sounds. See takeEvents().
@@ -201,13 +203,37 @@ export class Game {
     this.history = [];
     const top = ({ body, radius }) => body.position.y - radius;
     const highest = [...this.planets].sort((a, b) => top(a) - top(b));
-    for (const planet of highest.slice(0, RESCUE.removedPlanets)) {
-      const { x, y } = planet.body.position;
-      this.events.push({ type: 'clear', x, y, level: planet.level });
-      this.removePlanet(planet);
-    }
+    this.vanish(highest.slice(0, RESCUE.removedPlanets));
     this.events.push({ type: 'rescue' });
     return true;
+  }
+
+  /** Not with fewer planets than it removes, so that nobody watches an ad for half a reward. */
+  get canClearSmall() {
+    return !this.over && this.clearsLeft > 0 && this.planets.length >= CLEAR.planets;
+  }
+
+  /** The power-up: removes the smallest planets, without giving points for them. */
+  clearSmall() {
+    if (!this.canClearSmall) return false;
+    this.clearsLeft--;
+    // An undo would bring the planets back, and the player paid for this with an ad.
+    this.history = [];
+    const smallest = [...this.planets].sort(
+      (a, b) => a.level - b.level || a.body.position.y - b.body.position.y,
+    );
+    this.vanish(smallest.slice(0, CLEAR.planets));
+    this.events.push({ type: 'clearSmall' });
+    return true;
+  }
+
+  vanish(planets) {
+    for (const planet of planets) {
+      const { level, radius, body } = planet;
+      const { x, y } = body.position;
+      this.events.push({ type: 'vanish', x, y, level, radius, angle: body.angle });
+      this.removePlanet(planet);
+    }
   }
 
   /** Returns everything that happened since the last call. */

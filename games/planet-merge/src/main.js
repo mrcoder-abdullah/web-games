@@ -2,11 +2,19 @@ import { STEP_MS } from './config.js';
 import { Effects } from './effects.js';
 import { Game } from './game.js';
 import { attachInput } from './input.js';
+import { Music } from './music.js';
 import { isRewardedAdAvailable, showRewardedAd } from './portal.js';
 import { Renderer } from './renderer.js';
 import { Screens } from './screens.js';
 import { SoundPlayer } from './sound.js';
-import { loadBestScore, loadSoundEnabled, saveBestScore, saveSoundEnabled } from './storage.js';
+import {
+  loadBestScore,
+  loadMusicEnabled,
+  loadSoundEnabled,
+  saveBestScore,
+  saveMusicEnabled,
+  saveSoundEnabled,
+} from './storage.js';
 
 // Longest stretch of time one frame may simulate, so a slow moment does not make the
 // game rush to catch up.
@@ -24,12 +32,15 @@ const effects = new Effects({
   reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
 const sound = new SoundPlayer({ enabled: loadSoundEnabled() });
+const music = new Music({ enabled: loadMusicEnabled() });
 const screens = new Screens({
   onPlay: startGame,
   onPause: pauseGame,
   onResume: resumeGame,
   onToggleSound: toggleSound,
+  onToggleMusic: toggleMusic,
   onUndo: undoDrop,
+  onClearSmall: clearSmallPlanets,
   onRescue: rescueGame,
   onDeclineRescue: endGame,
 });
@@ -44,6 +55,7 @@ let unsimulated = 0;
 
 function startGame() {
   sound.unlock();
+  music.start(sound.ctx);
   game = new Game();
   effects.clear();
   bestBeforeGame = bestScore;
@@ -74,6 +86,12 @@ function toggleSound() {
   screens.setSound(sound.enabled);
 }
 
+function toggleMusic() {
+  music.setEnabled(!music.enabled);
+  saveMusicEnabled(music.enabled);
+  screens.setMusic(music.enabled);
+}
+
 /** Stops the game for an ad. The result is whether the player earned the reward. */
 async function watchAd() {
   adRunning = true;
@@ -99,6 +117,15 @@ async function undoDrop() {
   unsimulated = 0;
   playEvents();
   updateBestScore();
+  pauseIfHidden();
+}
+
+async function clearSmallPlanets() {
+  if (adRunning || !game.canClearSmall || !isRewardedAdAvailable()) return;
+  if (!(await watchAd())) return;
+  game.clearSmall();
+  unsimulated = 0;
+  playEvents();
   pauseIfHidden();
 }
 
@@ -179,11 +206,10 @@ function frame(time) {
       effects.update(elapsed);
     }
     const alpha = game.over ? 1 : unsimulated / STEP_MS;
-    screens.setUndo({
-      undosLeft: game.undosLeft,
-      canUndo: game.canUndo,
-      adAvailable: isRewardedAdAvailable(),
-    });
+    const { undosLeft, canUndo, clearsLeft, canClearSmall } = game;
+    const adAvailable = isRewardedAdAvailable();
+    screens.setUndo({ undosLeft, canUndo, adAvailable });
+    screens.setClearSmall({ clearsLeft, canClearSmall, adAvailable });
     renderer.drawGame({ game, effects, bestScore, alpha, time, paused });
   }
   requestAnimationFrame(frame);
@@ -201,9 +227,15 @@ attachInput(canvas, {
   },
 });
 window.addEventListener('resize', resize);
-document.addEventListener('visibilitychange', pauseIfHidden);
+document.addEventListener('visibilitychange', () => {
+  pauseIfHidden();
+  // After a game there is nothing to pause, but the music must not play on in the background.
+  if (document.hidden) sound.suspend();
+  else if (game?.over && !adRunning) sound.unlock();
+});
 
 resize();
 screens.setSound(sound.enabled);
+screens.setMusic(music.enabled);
 screens.showTitle(bestScore);
 requestAnimationFrame(frame);

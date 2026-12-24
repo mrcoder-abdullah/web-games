@@ -13,15 +13,28 @@
         <section id="title-screen" class="screen">
           <h1>Cosmic <span>Merge</span></h1>
           <button id="play-button" type="button">Play</button>
-          <button class="sound-button" type="button"></button>
+          <div class="toggles">
+            <button class="sound-button" type="button"></button>
+            <button class="music-button" type="button"></button>
+          </div>
           <p id="title-best"></p>
         </section>
         <div id="play-buttons" hidden>
+          <button id="clear-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 3l6 6M15 3 9 9" />
+              <circle cx="5.5" cy="18.5" r="2.5" />
+              <circle cx="12.5" cy="15.5" r="2.5" />
+              <circle cx="19" cy="18.5" r="2.5" />
+            </svg>
+            <span id="clear-ad" class="badge ad">AD</span>
+            <span id="clear-badge" class="badge"></span>
+          </button>
           <button id="undo-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3" />
             </svg>
-            <span id="undo-badge"></span>
+            <span id="undo-badge" class="badge"></span>
           </button>
           <button id="pause-button" type="button" aria-label="Pause"></button>
         </div>
@@ -29,7 +42,10 @@
           <div class="panel">
             <h2>Paused</h2>
             <button id="resume-button" type="button">Resume</button>
-            <button class="sound-button" type="button"></button>
+            <div class="toggles">
+              <button class="sound-button" type="button"></button>
+              <button class="music-button" type="button"></button>
+            </div>
           </div>
         </section>
         <section id="rescue-screen" class="screen" hidden>

@@ -1,3 +1,4 @@
+import { Background } from './background.js';
 import { drawBlackHole, holeOpenness } from './blackHoleArt.js';
 import {
   COMBO_WINDOW_STEPS,
@@ -15,7 +16,7 @@ const MAX_PIXEL_RATIO = 2;
 const WALL_WIDTH = 8;
 const FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 
-const NEXT_PANEL = { x: 224, y: 10, width: 84, height: 74 };
+const NEXT_PANEL = { x: 216, y: 10, width: 84, height: 74 };
 const NEXT_SCALE = 0.62;
 const NEXT_MAX_RADIUS = 23; // so an Earth does not cover the label
 
@@ -28,17 +29,13 @@ const DANGER_WARNING_STEPS = 45;
 // Steps the next planet takes to grow into view above the container.
 const HELD_GROW_STEPS = 12;
 
-const STAR_COUNT = 90;
-// Screen widths per millisecond for the nearest stars: about two minutes to cross.
-const STAR_SPEED = 1 / 120000;
-
 const TITLE_PLANETS = [
-  { level: 8, x: 230, y: 400, radius: 80 },
-  { level: 5, x: 84, y: 330, radius: 46 },
-  { level: 3, x: 366, y: 306, radius: 32 },
-  { level: 6, x: 378, y: 478, radius: 44 },
-  { level: 1, x: 108, y: 484, radius: 20 },
-  { level: 4, x: 210, y: 524, radius: 26 },
+  { level: 8, x: 270, y: 400, radius: 88 },
+  { level: 5, x: 102, y: 330, radius: 50 },
+  { level: 3, x: 426, y: 306, radius: 35 },
+  { level: 6, x: 440, y: 478, radius: 48 },
+  { level: 1, x: 130, y: 484, radius: 22 },
+  { level: 4, x: 247, y: 528, radius: 28 },
 ];
 
 /** 0 while a planet is safe, rising to 1 when its time above the danger line runs out. */
@@ -52,13 +49,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    // Positions are fractions of the screen, so the stars fit any size.
-    this.stars = Array.from({ length: STAR_COUNT }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      depth: 0.25 + Math.random() * 0.75,
-      phase: Math.random() * Math.PI * 2,
-    }));
+    this.background = new Background();
     this.resize();
   }
 
@@ -74,6 +65,7 @@ export class Renderer {
     this.scale = Math.min(clientWidth / VIEW.width, clientHeight / VIEW.height);
     this.offsetX = (clientWidth - VIEW.width * this.scale) / 2;
     this.offsetY = (clientHeight - VIEW.height * this.scale) / 2;
+    this.background.resize(this.canvas.width, this.canvas.height, pixelRatio);
     // Sprites are made for one exact size, so a new size needs new ones.
     this.sprites = [];
   }
@@ -82,14 +74,12 @@ export class Renderer {
     return (screenX - this.offsetX) / this.scale;
   }
 
-  /** Clears the screen, draws the stars and switches to world units. */
+  /** Draws the space background over the last frame and switches to world units. */
   beginFrame(time) {
     this.prepareOneSprite();
     const { ctx, pixelRatio, scale } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#0b1026';
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    this.drawStars(time);
+    this.background.draw(ctx, time);
     ctx.setTransform(
       scale * pixelRatio,
       0,
@@ -132,6 +122,9 @@ export class Renderer {
       this.drawPlanet(planet.level, x, y, planet.radius, turn);
       this.drawWarning(planet, x, y);
     }
+    for (const { level, x, y, radius, angle, age, life } of effects.vanishing) {
+      this.drawPlanet(level, x, y, radius * (1 - age / life), angle + age / 150);
+    }
     this.drawSafeDrops(game);
     if (game.blackHole) this.drawHole(game.blackHole, alpha);
     effects.draw(ctx, FONT);
@@ -153,21 +146,6 @@ export class Renderer {
       const { x, y, radius, angle } = pathIntoHole(hole, captured, captured.age - 1 + alpha);
       this.drawPlanet(captured.level, x, y, radius, angle);
     }
-  }
-
-  drawStars(time) {
-    const { ctx } = this;
-    const { width, height } = this.canvas;
-    ctx.fillStyle = '#cfd8ff';
-    for (const { x, y, depth, phase } of this.stars) {
-      const size = (0.6 + depth * 1.2) * this.pixelRatio;
-      const left = ((x + time * STAR_SPEED * depth) % 1) * width;
-      ctx.globalAlpha = depth * (0.55 + 0.25 * Math.sin(time / 900 + phase));
-      ctx.beginPath();
-      ctx.arc(left, y * height, size, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
   }
 
   drawContainer() {
@@ -242,11 +220,11 @@ export class Renderer {
 
   drawScore(game, bestScore) {
     const left = CONTAINER.left - WALL_WIDTH / 2;
-    this.drawText('SCORE', left, 26, 13, '#8f9be0');
-    this.drawText(game.score.toLocaleString('en-US'), left, 58, 32, '#ffffff');
-    this.drawText(`BEST ${bestScore.toLocaleString('en-US')}`, left, 80, 14, '#8f9be0');
+    this.drawText('SCORE', left, 26, 15, '#8f9be0');
+    this.drawText(game.score.toLocaleString('en-US'), left, 61, 37, '#ffffff');
+    this.drawText(`BEST ${bestScore.toLocaleString('en-US')}`, left, 83, 16, '#8f9be0');
     if (game.comboMultiplier > 1 && game.stepsSinceMerge < COMBO_LABEL_STEPS) {
-      this.drawText(`Combo x${game.comboMultiplier}`, left + 62, 26, 16, '#ffd23c');
+      this.drawText(`Combo x${game.comboMultiplier}`, left + 70, 26, 17, '#ffd23c');
     }
   }
 
@@ -257,7 +235,7 @@ export class Renderer {
     ctx.roundRect(x, y, width, height, 14);
     ctx.fillStyle = '#141b3d';
     ctx.fill();
-    this.drawText('NEXT', x + width / 2, y + 18, 13, '#8f9be0', 'center');
+    this.drawText('NEXT', x + width / 2, y + 18, 15, '#8f9be0', 'center');
     const radius = Math.min(PLANETS[level].radius * NEXT_SCALE, NEXT_MAX_RADIUS);
     this.drawPlanet(level, x + width / 2, y + 47, radius);
   }

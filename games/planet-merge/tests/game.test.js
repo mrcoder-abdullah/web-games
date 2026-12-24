@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import Matter from 'matter-js';
 import {
   BLACK_HOLE,
+  CLEAR,
   COMBO_WINDOW_STEPS,
   CONTAINER,
   DANGER_LIMIT_STEPS,
@@ -286,6 +287,47 @@ test('the second chance clears the top and gives safe drops, once per game', () 
   playUntilOver(game);
   assert.equal(game.rescue(), false, 'only once');
   assert.equal(game.over, true);
+});
+
+test('the power-up removes the smallest planets, a limited number of times', () => {
+  const game = new Game({ random: seededRandom(3) });
+  assert.equal(game.clearSmall(), false, 'too few planets to be worth an ad');
+  const levels = [7, 0, 6, 2, 1, 5, 3, 0, 4, 8];
+  levels.forEach((level, i) => {
+    const column = i % 5;
+    const y = CONTAINER.bottom - 80 - (i >= 5 ? 200 : 0);
+    game.addPlanet(level, CONTAINER.left + 50 + column * 92, y);
+  });
+  const { score } = game;
+  assert.equal(game.clearSmall(), true);
+  const kept = levels.sort((a, b) => a - b).slice(CLEAR.planets);
+  assert.deepEqual(levelsOf(game).sort((a, b) => a - b), kept);
+  assert.equal(game.score, score);
+  const types = game.takeEvents().map(({ type }) => type);
+  assert.deepEqual(types, [...Array(CLEAR.planets).fill('vanish'), 'clearSmall']);
+
+  while (game.clearsLeft > 0) assert.equal(game.clearSmall(), true);
+  for (let i = 0; i < CLEAR.planets; i++) game.addPlanet(i, CONTAINER.left + 50 + i * 92, 400);
+  assert.equal(game.clearSmall(), false, 'no uses left');
+  assert.equal(game.planets.length, CLEAR.planets);
+});
+
+test('an undo cannot bring cleared planets back or give a use back', () => {
+  const game = new Game({ random: seededRandom(3) });
+  for (let i = 0; i < 7; i++) {
+    game.heldLevel = i % 5;
+    dropAt(game, CONTAINER.left + 40 + i * 65);
+    run(game, 60);
+  }
+  assert.equal(game.clearSmall(), true);
+  const { clearsLeft } = game;
+  assert.equal(game.canUndo, false);
+  const before = visibleState(game);
+  dropAt(game, CENTER);
+  run(game, 60);
+  assert.equal(game.undo(), true, 'later drops can be undone');
+  assert.deepEqual(visibleState(game), before);
+  assert.equal(game.clearsLeft, clearsLeft);
 });
 
 test('the game goes on after a Black Hole, even with a pile above the line', () => {
