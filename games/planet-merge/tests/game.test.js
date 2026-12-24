@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import Matter from 'matter-js';
 import {
+  BLACK_HOLE,
   COMBO_WINDOW_STEPS,
   CONTAINER,
   DANGER_LIMIT_STEPS,
@@ -59,12 +60,48 @@ test('three touching planets merge only once', () => {
   assert.deepEqual(levelsOf(game), [2, 3]);
 });
 
-test('two Suns stay as they are for now', () => {
-  const game = new Game();
+/** Steps the game until two stacked Suns have made a Black Hole. */
+function makeBlackHole(game) {
   game.addPlanet(SUN, CENTER, CONTAINER.bottom - 120);
-  game.addPlanet(SUN, CENTER, CONTAINER.bottom - 360);
-  run(game, 120);
-  assert.deepEqual(levelsOf(game), [SUN, SUN]);
+  game.addPlanet(SUN, CENTER, CONTAINER.bottom - 359.5);
+  for (let i = 0; i < 60 && !game.blackHole; i++) game.step();
+  assert.ok(game.blackHole, 'no Black Hole appeared');
+}
+
+test('two Suns make a Black Hole that gives a bonus and goes away', () => {
+  const game = new Game();
+  makeBlackHole(game);
+  assert.deepEqual(levelsOf(game), []);
+  assert.equal(game.score, BLACK_HOLE.points);
+  run(game, BLACK_HOLE.totalSteps);
+  assert.equal(game.blackHole, null);
+  assert.deepEqual(
+    game.takeEvents().map((event) => event.type),
+    ['blackHoleStart', 'blackHoleEnd'],
+  );
+});
+
+test('the Black Hole swallows nearby planets for their points and leaves far ones', () => {
+  const game = new Game();
+  makeBlackHole(game);
+  const { x, y } = game.blackHole;
+  const near = game.addPlanet(5, x + 120, y);
+  const far = game.addPlanet(0, x, y - BLACK_HOLE.reach - 100);
+  // Pinned, because it would fall into the hole otherwise.
+  Matter.Body.setStatic(far.body, true);
+  run(game, BLACK_HOLE.totalSteps);
+  assert.equal(near.removed, true);
+  assert.deepEqual(levelsOf(game), [0]);
+  assert.equal(game.score, BLACK_HOLE.points + PLANETS[5].points);
+});
+
+test('the danger timer waits while a Black Hole is open', () => {
+  const game = new Game();
+  makeBlackHole(game);
+  const planet = pinPlanet(game, 1);
+  while (game.blackHole.age < BLACK_HOLE.totalSteps - 1) game.step();
+  assert.equal(planet.stepsInDanger, 0);
+  assert.equal(game.over, false);
 });
 
 test('a drop needs the next planet to be ready', () => {
@@ -87,33 +124,32 @@ test('the previewed planet is the one you get next', () => {
 });
 
 test('a merge scores the points of the planet it creates', () => {
-  for (let level = 0; level < SUN; level++) {
-    const game = new Game();
-    game.scoreMerge(level + 1);
-    assert.equal(game.score, PLANETS[level + 1].points);
-  }
   const game = new Game();
   placeOnFloor(game, [2, 2]);
   run(game, 60);
   assert.equal(game.score, PLANETS[3].points);
+  const [event] = game.takeEvents();
+  assert.equal(event.type, 'merge');
+  assert.equal(event.level, 3);
+  assert.equal(event.points, PLANETS[3].points);
 });
 
 test('quick merges build a combo, slow ones start over', () => {
   const game = new Game();
   const { points } = PLANETS[1];
-  game.scoreMerge(1);
+  game.scoreMerge(points);
   run(game, COMBO_WINDOW_STEPS);
-  game.scoreMerge(1);
+  game.scoreMerge(points);
   assert.equal(game.score, points + points * 2);
   run(game, COMBO_WINDOW_STEPS + 1);
-  game.scoreMerge(1);
+  game.scoreMerge(points);
   assert.equal(game.combo, 1);
   assert.equal(game.score, points * 4);
 });
 
 test('the combo multiplier has a limit', () => {
   const game = new Game();
-  for (let i = 0; i < 20; i++) game.scoreMerge(1);
+  for (let i = 0; i < 20; i++) game.scoreMerge(10);
   assert.equal(game.comboMultiplier, MAX_COMBO_MULTIPLIER);
 });
 

@@ -33,3 +33,14 @@
 - Tested full rounds in the browser at desktop size and 375px wide, and turning the screen in the middle of a game. Not yet tried on a real phone.
 - Still to do, not listed in any step: pause button and the settings screen (sound on/off). Best done in Step 4 together with the sounds.
 - Next: Step 4 (Black Hole, effects, sounds, screen shake).
+
+## 2026-12-25: Step 4, Black Hole, effects, sounds and screen shake
+- Two Suns make a Black Hole for about 2.7 seconds. It gives 2,000 points (times the combo), pulls in planets within 230 units, gives their points too, then closes. The danger timers wait while it is open. Numbers are in `BLACK_HOLE` in `src/config.js`.
+- `src/game.js` reports what happens as events (`takeEvents()`). Effects and sounds react to those, and the later portal code can do the same.
+- Effects (`src/effects.js`): particles, flash and floating points on every merge. The screen shakes for big merges, the Black Hole and game over, but not if the device asks for reduced motion.
+- Sounds (`src/sound.js`) are made in code, so there are no audio files. They start after the first click, as browsers require.
+- Slow-moving stars in the background.
+- Pause button and pause screen. Switching to another tab pauses the game. Sound on/off is on the title and pause screens, and is remembered.
+- Tested in the browser at desktop size and 375px wide. The sounds were measured (no clipping), but nobody has judged them by ear yet. Not yet tried on a real phone.
+- To check in Step 5: the Black Hole needs roughly 330 drops at best, so see whether real players ever reach it.
+- Next: Step 5 (mobile/touch testing, performance, bug fixes, polish).

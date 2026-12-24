@@ -13,7 +13,16 @@
         <section id="title-screen" class="screen">
           <h1>Cosmic <span>Merge</span></h1>
           <button id="play-button" type="button">Play</button>
+          <button class="sound-button" type="button"></button>
           <p id="title-best"></p>
+        </section>
+        <button id="pause-button" type="button" aria-label="Pause" hidden></button>
+        <section id="pause-screen" class="screen" hidden>
+          <div class="panel">
+            <h2>Paused</h2>
+            <button id="resume-button" type="button">Resume</button>
+            <button class="sound-button" type="button"></button>
+          </div>
         </section>
         <section id="over-screen" class="screen" hidden>
           <div class="panel">

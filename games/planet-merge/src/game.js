@@ -1,5 +1,6 @@
 import Matter from 'matter-js';
 import {
+  BLACK_HOLE,
   COMBO_WINDOW_STEPS,
   CONTAINER,
   DANGER_LIMIT_STEPS,
@@ -32,6 +33,19 @@ function clampToContainer(x, radius) {
   return Math.min(CONTAINER.right - radius, Math.max(CONTAINER.left + radius, x));
 }
 
+/** Where a captured planet is on its spiral into the hole, `age` steps after its capture. */
+export function pathIntoHole(hole, captured, age) {
+  const progress = Math.min(1, Math.max(0, age / BLACK_HOLE.swallowSteps)) ** 2;
+  const distance = captured.distance * (1 - progress);
+  const direction = captured.direction + progress * 2.6;
+  return {
+    x: hole.x + Math.cos(direction) * distance,
+    y: hole.y + Math.sin(direction) * distance,
+    radius: captured.radius * (1 - progress),
+    angle: captured.angle + progress * 5,
+  };
+}
+
 /** Game rules and physics. Knows nothing about the screen, so it also runs in tests. */
 export class Game {
   constructor({ random = Math.random } = {}) {
@@ -43,6 +57,9 @@ export class Game {
     this.combo = 0;
     this.stepsSinceMerge = Infinity;
     this.over = false;
+    this.blackHole = null;
+    // What happened in the latest step or drop, for effects and sounds. See takeEvents().
+    this.events = [];
     this.aimX = (CONTAINER.left + CONTAINER.right) / 2;
 
     this.engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
@@ -94,7 +111,15 @@ export class Game {
     this.addPlanet(this.heldLevel, this.heldX, DROP_Y);
     this.heldLevel = null;
     this.cooldown = DROP_COOLDOWN_STEPS;
+    this.events.push({ type: 'drop' });
     return true;
+  }
+
+  /** Returns everything that happened since the last call. */
+  takeEvents() {
+    const events = this.events;
+    this.events = [];
+    return events;
   }
 
   /** A `radius` below the planet's full size makes it grow to full size over GROW_STEPS. */
@@ -139,6 +164,7 @@ export class Game {
     this.touchingPairs.length = 0;
     for (let i = 0; i < SUBSTEPS; i++) Engine.update(this.engine, STEP_MS / SUBSTEPS);
     for (const [a, b] of this.touchingPairs) this.tryMerge(a, b);
+    this.updateBlackHole();
     this.checkDanger();
 
     if (this.heldLevel === null && --this.cooldown <= 0) {
@@ -149,11 +175,14 @@ export class Game {
 
   /** Each planet has its own timer, so planets falling past the line never add up. */
   checkDanger() {
+    // The Black Hole is about to make room, so the timers wait for it.
+    if (this.blackHole) return;
     for (const planet of this.planets) {
       const isAbove = planet.body.position.y - planet.radius < DANGER_Y;
       planet.stepsInDanger = isAbove ? planet.stepsInDanger + 1 : 0;
       if (planet.stepsInDanger > DANGER_LIMIT_STEPS) this.over = true;
     }
+    if (this.over) this.events.push({ type: 'over' });
   }
 
   grow(planet) {
@@ -168,12 +197,21 @@ export class Game {
   tryMerge(a, b) {
     // A planet that already merged this step cannot merge a second time.
     if (a.removed || b.removed || a.level !== b.level) return;
-    // Two Suns stay as they are until the Black Hole is added.
-    if (a.level === PLANETS.length - 1) return;
+    const makesBlackHole = a.level === PLANETS.length - 1;
+    if (makesBlackHole && this.blackHole) return;
 
     const radius = Math.max(a.radius, b.radius);
     const x = (a.body.position.x + b.body.position.x) / 2;
     const y = (a.body.position.y + b.body.position.y) / 2;
+    if (makesBlackHole) {
+      this.removePlanet(a);
+      this.removePlanet(b);
+      this.blackHole = { x, y, age: 0, captured: [] };
+      const points = this.scoreMerge(BLACK_HOLE.points);
+      this.events.push({ type: 'blackHoleStart', x, y, points });
+      return;
+    }
+
     // getVelocity, unlike body.velocity, does not depend on the number of substeps.
     const velocityA = Body.getVelocity(a.body);
     const velocityB = Body.getVelocity(b.body);
@@ -185,13 +223,60 @@ export class Game {
     this.removePlanet(a);
     this.removePlanet(b);
     Body.setVelocity(this.addPlanet(a.level + 1, x, y, radius).body, velocity);
-    this.scoreMerge(a.level + 1);
+    const level = a.level + 1;
+    const points = this.scoreMerge(PLANETS[level].points);
+    this.events.push({ type: 'merge', x, y, level, points, multiplier: this.comboMultiplier });
   }
 
-  scoreMerge(newLevel) {
+  updateBlackHole() {
+    const hole = this.blackHole;
+    if (!hole) return;
+    hole.age++;
+
+    for (const captured of hole.captured) captured.age++;
+    const isSwallowed = ({ age }) => age >= BLACK_HOLE.swallowSteps;
+    for (const { level } of hole.captured.filter(isSwallowed)) {
+      this.score += PLANETS[level].points;
+      this.events.push({ type: 'swallow', level });
+    }
+    hole.captured = hole.captured.filter((captured) => !isSwallowed(captured));
+
+    if (hole.age <= BLACK_HOLE.captureSteps) {
+      const reach = BLACK_HOLE.reach * Math.min(1, hole.age / BLACK_HOLE.growSteps);
+      for (const planet of [...this.planets]) this.captureWithin(reach, planet);
+    }
+    if (hole.age >= BLACK_HOLE.totalSteps) {
+      this.blackHole = null;
+      this.events.push({ type: 'blackHoleEnd', x: hole.x, y: hole.y });
+    }
+  }
+
+  /** Captured planets leave the physics world, so the pile above them can fall freely. */
+  captureWithin(reach, planet) {
+    const hole = this.blackHole;
+    const { position, angle } = planet.body;
+    const dx = position.x - hole.x;
+    const dy = position.y - hole.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > reach) return;
+    this.removePlanet(planet);
+    hole.captured.push({
+      level: planet.level,
+      radius: planet.radius,
+      distance,
+      direction: Math.atan2(dy, dx),
+      angle,
+      age: 0,
+    });
+  }
+
+  /** Adds the points for a merge, multiplied by the combo, and returns how many it gave. */
+  scoreMerge(points) {
     this.combo = this.stepsSinceMerge <= COMBO_WINDOW_STEPS ? this.combo + 1 : 1;
     this.stepsSinceMerge = 0;
-    this.score += PLANETS[newLevel].points * this.comboMultiplier;
+    const total = points * this.comboMultiplier;
+    this.score += total;
+    return total;
   }
 
   /** What the latest merge's points were multiplied by. */

@@ -1,3 +1,4 @@
+import { drawBlackHole, holeOpenness } from './blackHoleArt.js';
 import {
   COMBO_WINDOW_STEPS,
   CONTAINER,
@@ -7,21 +8,26 @@ import {
   PLANETS,
   VIEW,
 } from './config.js';
+import { pathIntoHole } from './game.js';
 import { createPlanetSprites } from './planetArt.js';
 
 const MAX_PIXEL_RATIO = 2;
 const WALL_WIDTH = 8;
 const FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 
-const NEXT_PANEL = { x: 350, y: 10, width: 84, height: 74 };
+const NEXT_PANEL = { x: 288, y: 10, width: 84, height: 74 };
 const NEXT_SCALE = 0.5;
-const BEST_X = 270;
+const BEST_X = 232;
 
 // The combo label stays a little longer than the combo itself, so there is time to read it.
 const COMBO_LABEL_STEPS = COMBO_WINDOW_STEPS * 2;
 
 // Planets only passing the danger line are gone well before this, so they cause no warning.
 const DANGER_WARNING_STEPS = 45;
+
+const STAR_COUNT = 90;
+// Screen widths per millisecond for the nearest stars: about two minutes to cross.
+const STAR_SPEED = 1 / 120000;
 
 const TITLE_PLANETS = [
   { level: 8, x: 230, y: 400, radius: 80 },
@@ -43,6 +49,13 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    // Positions are fractions of the screen, so the stars fit any size.
+    this.stars = Array.from({ length: STAR_COUNT }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      depth: 0.25 + Math.random() * 0.75,
+      phase: Math.random() * Math.PI * 2,
+    }));
     this.resize();
   }
 
@@ -66,12 +79,13 @@ export class Renderer {
     return (screenX - this.offsetX) / this.scale;
   }
 
-  /** Clears the screen and switches to world units. */
-  beginFrame() {
+  /** Clears the screen, draws the stars and switches to world units. */
+  beginFrame(time) {
     const { ctx, pixelRatio, scale } = this;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b1026';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.drawStars(time);
     ctx.setTransform(
       scale * pixelRatio,
       0,
@@ -83,7 +97,7 @@ export class Renderer {
   }
 
   drawTitle(time) {
-    this.beginFrame();
+    this.beginFrame(time);
     TITLE_PLANETS.forEach(({ level, x, y, radius }, i) => {
       const phase = time / 1100 + i * 1.7;
       this.drawPlanet(level, x, y + Math.sin(phase) * 7, radius, Math.sin(phase * 0.7) * 0.12);
@@ -91,12 +105,14 @@ export class Renderer {
   }
 
   /** `alpha` (0 to 1) is how far we are between the last two physics steps. */
-  drawGame(game, bestScore, alpha) {
-    this.beginFrame();
+  drawGame({ game, effects, bestScore, alpha, time, paused }) {
+    const { ctx } = this;
+    this.beginFrame(time);
+    const shake = paused ? { x: 0, y: 0 } : effects.shakeOffset();
+    ctx.save();
+    ctx.translate(shake.x, shake.y);
     this.drawContainer();
     this.drawDangerLine(game);
-    this.drawScore(game, bestScore);
-    this.drawNext(game.nextLevel);
     if (game.heldLevel !== null) {
       this.drawAimLine(game.heldX);
       this.drawPlanet(game.heldLevel, game.heldX, DROP_Y, PLANETS[game.heldLevel].radius);
@@ -111,13 +127,48 @@ export class Renderer {
       this.drawPlanet(planet.level, x, y, planet.radius, turn);
       this.drawWarning(planet, x, y);
     }
+    if (game.blackHole) this.drawHole(game.blackHole, alpha);
+    effects.draw(ctx, FONT);
+    ctx.restore();
+
+    // Drawn last and without the shake, so the score can always be read.
+    this.drawScore(game, bestScore);
+    this.drawNext(game.nextLevel);
+  }
+
+  drawHole(hole, alpha) {
+    const { ctx } = this;
+    const age = hole.age - 1 + alpha;
+    // Dim everything else, so the hole stands out.
+    ctx.fillStyle = `rgba(8, 3, 24, ${0.5 * Math.min(1, holeOpenness(age))})`;
+    ctx.fillRect(-2000, -2000, 5000, 5000);
+    drawBlackHole(ctx, hole.x, hole.y, age);
+    for (const captured of hole.captured) {
+      const { x, y, radius, angle } = pathIntoHole(hole, captured, captured.age - 1 + alpha);
+      this.drawPlanet(captured.level, x, y, radius, angle);
+    }
+  }
+
+  drawStars(time) {
+    const { ctx } = this;
+    const { width, height } = this.canvas;
+    ctx.fillStyle = '#cfd8ff';
+    for (const { x, y, depth, phase } of this.stars) {
+      const size = (0.6 + depth * 1.2) * this.pixelRatio;
+      const left = ((x + time * STAR_SPEED * depth) % 1) * width;
+      ctx.globalAlpha = depth * (0.55 + 0.25 * Math.sin(time / 900 + phase));
+      ctx.beginPath();
+      ctx.arc(left, y * height, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   drawContainer() {
     const { ctx } = this;
     const { left, right, top, bottom } = CONTAINER;
     const half = WALL_WIDTH / 2;
-    ctx.fillStyle = '#141b3d';
+    ctx.fillStyle = 'rgba(24, 32, 74, 0.8)';
     ctx.fillRect(left, top, right - left, bottom - top);
     ctx.beginPath();
     ctx.moveTo(left - half, top);

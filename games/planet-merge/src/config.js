@@ -47,3 +47,14 @@ export const DROPPABLE_LEVELS = 5;
 // multiplies the points, up to the maximum.
 export const COMBO_WINDOW_STEPS = 45;
 export const MAX_COMBO_MULTIPLIER = 5;
+
+// Two Suns make a Black Hole. Its reach grows from nothing to `reach`; every planet whose
+// centre it touches is captured and spirals in. All times are in steps.
+export const BLACK_HOLE = {
+  points: 2000,
+  reach: 230,
+  growSteps: 60,
+  captureSteps: 110, // captures nothing new after this
+  swallowSteps: 36, // from being captured to being gone
+  totalSteps: 160,
+};

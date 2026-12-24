@@ -292,6 +292,21 @@ const ART = [
   { draw: drawSun, overflow: true, glows: true },
 ];
 
+// Particle colours for each planet, same order as PLANETS in config.js.
+export const PLANET_COLORS = [
+  ['#ab988b', '#c9b8ab', '#7d6b61'],
+  ['#dfe3ec', '#c3c9d8', '#ffffff'],
+  ['#b9835a', '#dcae84', '#8b5c3b'],
+  ['#e4573a', '#f58c68', '#fff3ea'],
+  ['#f3c56b', '#fbe0a0', '#e3a94c'],
+  ['#2f8fe8', '#4cc06a', '#ffffff'],
+  ['#3a4fd0', '#5169e6', '#d6e2ff'],
+  ['#8fe3e3', '#b9f2ee', '#6fc8d0'],
+  ['#ecd296', '#f8e8bd', '#d3b06c'],
+  ['#f3dcbc', '#d08d5f', '#cf4b34'],
+  ['#ffd23c', '#ff9a1f', '#fff2a0'],
+];
+
 /** Light from the top left. Kept apart from the surface so it stays put as planets roll. */
 function drawShade(ctx) {
   const shadow = ctx.createRadialGradient(-0.35, -0.4, 0.35, -0.15, -0.18, 1.25);

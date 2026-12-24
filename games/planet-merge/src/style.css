@@ -105,21 +105,66 @@ button:focus-visible {
   text-shadow: 0 5px 0 #a85a14;
 }
 
-#title-screen button {
+#play-button {
   position: absolute;
-  top: 572px;
+  top: 564px;
   left: 50%;
   width: 220px;
   margin-left: -110px;
 }
 
+button.sound-button {
+  height: 44px;
+  padding: 0 26px;
+  background: #27316b;
+  box-shadow: 0 4px 0 #171e47;
+  color: #d5daf7;
+  font-size: 18px;
+}
+
+button.sound-button:active {
+  box-shadow: 0 0 0 #171e47;
+}
+
+#title-screen .sound-button {
+  position: absolute;
+  top: 652px;
+  left: 50%;
+  width: 150px;
+  margin-left: -75px;
+}
+
+#pause-button {
+  position: absolute;
+  top: 10px;
+  left: 382px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border-radius: 14px;
+  background: #27316b;
+  box-shadow: 0 4px 0 #171e47;
+}
+
+/* The two bars of the pause sign. */
+#pause-button::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 20px;
+  margin: 0 auto;
+  border: solid #ffffff;
+  border-width: 0 6px;
+}
+
 #title-best {
   position: absolute;
-  top: 670px;
+  top: 712px;
   width: 100%;
   font-size: 20px;
 }
 
+#pause-screen,
 #over-screen {
   display: flex;
   align-items: center;
@@ -163,4 +208,13 @@ button:focus-visible {
     opacity: 0;
     transform: translateY(16px);
   }
+}
+
+#pause-screen .panel button {
+  display: block;
+  margin: 0 auto;
+}
+
+#pause-screen .panel .sound-button {
+  margin-top: 28px;
 }

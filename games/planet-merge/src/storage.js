@@ -1,21 +1,38 @@
 const BEST_SCORE_KEY = 'planet-merge.bestScore';
+const SOUND_KEY = 'planet-merge.sound';
 
 // Storage can be blocked or full (private windows, portal frames). The game must still
-// work then, just without remembering the best score.
+// work then, just without remembering anything after the page is closed.
 
-export function loadBestScore() {
+function read(key) {
   try {
-    const saved = Number(localStorage.getItem(BEST_SCORE_KEY));
-    return Number.isSafeInteger(saved) && saved > 0 ? saved : 0;
+    return localStorage.getItem(key);
   } catch {
-    return 0;
+    return null;
   }
 }
 
-export function saveBestScore(score) {
+function write(key, value) {
   try {
-    localStorage.setItem(BEST_SCORE_KEY, String(score));
+    localStorage.setItem(key, value);
   } catch {
-    // Nothing useful to do: the best score still counts until the page is closed.
+    // Nothing useful to do.
   }
+}
+
+export function loadBestScore() {
+  const saved = Number(read(BEST_SCORE_KEY));
+  return Number.isSafeInteger(saved) && saved > 0 ? saved : 0;
+}
+
+export function saveBestScore(score) {
+  write(BEST_SCORE_KEY, String(score));
+}
+
+export function loadSoundEnabled() {
+  return read(SOUND_KEY) !== 'off';
+}
+
+export function saveSoundEnabled(enabled) {
+  write(SOUND_KEY, enabled ? 'on' : 'off');
 }
