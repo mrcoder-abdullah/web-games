@@ -1,10 +1,12 @@
 import Matter from 'matter-js';
 import {
+  COMBO_WINDOW_STEPS,
   CONTAINER,
   DROP_COOLDOWN_STEPS,
   DROP_Y,
   DROPPABLE_LEVELS,
   GROW_STEPS,
+  MAX_COMBO_MULTIPLIER,
   PLANETS,
   STEP_MS,
   SUBSTEPS,
@@ -35,6 +37,9 @@ export class Game {
     this.planets = [];
     this.touchingPairs = [];
     this.cooldown = 0;
+    this.score = 0;
+    this.combo = 0;
+    this.stepsSinceMerge = Infinity;
     this.aimX = (CONTAINER.left + CONTAINER.right) / 2;
 
     this.engine = Engine.create({ positionIterations: 10, velocityIterations: 8 });
@@ -50,6 +55,7 @@ export class Game {
     Events.on(this.engine, 'collisionActive', collectPairs);
 
     this.heldLevel = this.pickLevel();
+    this.nextLevel = this.pickLevel();
   }
 
   createWalls() {
@@ -92,7 +98,16 @@ export class Game {
   addPlanet(level, x, y, radius = PLANETS[level].radius) {
     const body = Bodies.circle(x, y, radius, PLANET_PHYSICS);
     const growth = (PLANETS[level].radius - radius) / GROW_STEPS;
-    const planet = { level, body, radius, growth, previousX: x, previousY: y, removed: false };
+    const planet = {
+      level,
+      body,
+      radius,
+      growth,
+      previousX: x,
+      previousY: y,
+      previousAngle: 0,
+      removed: false,
+    };
     body.planet = planet;
     this.planets.push(planet);
     Composite.add(this.engine.world, body);
@@ -110,14 +125,19 @@ export class Game {
     for (const planet of this.planets) {
       planet.previousX = planet.body.position.x;
       planet.previousY = planet.body.position.y;
+      planet.previousAngle = planet.body.angle;
       this.grow(planet);
     }
 
+    this.stepsSinceMerge++;
     this.touchingPairs.length = 0;
     for (let i = 0; i < SUBSTEPS; i++) Engine.update(this.engine, STEP_MS / SUBSTEPS);
     for (const [a, b] of this.touchingPairs) this.tryMerge(a, b);
 
-    if (this.heldLevel === null && --this.cooldown <= 0) this.heldLevel = this.pickLevel();
+    if (this.heldLevel === null && --this.cooldown <= 0) {
+      this.heldLevel = this.nextLevel;
+      this.nextLevel = this.pickLevel();
+    }
   }
 
   grow(planet) {
@@ -149,5 +169,17 @@ export class Game {
     this.removePlanet(a);
     this.removePlanet(b);
     Body.setVelocity(this.addPlanet(a.level + 1, x, y, radius).body, velocity);
+    this.scoreMerge(a.level + 1);
+  }
+
+  scoreMerge(newLevel) {
+    this.combo = this.stepsSinceMerge <= COMBO_WINDOW_STEPS ? this.combo + 1 : 1;
+    this.stepsSinceMerge = 0;
+    this.score += PLANETS[newLevel].points * this.comboMultiplier;
+  }
+
+  /** What the latest merge's points were multiplied by. */
+  get comboMultiplier() {
+    return Math.min(this.combo, MAX_COMBO_MULTIPLIER);
   }
 }

@@ -1,12 +1,12 @@
 // All sizes are in world units. The renderer scales the world to fit the screen.
 
-export const VIEW = { width: 460, height: 720 };
+export const VIEW = { width: 460, height: 750 };
 
 // Inner edges of the container.
-export const CONTAINER = { left: 30, right: 430, top: 170, bottom: 690 };
+export const CONTAINER = { left: 30, right: 430, top: 200, bottom: 720 };
 
 // Height at which the held planet waits before it is dropped.
-export const DROP_Y = 100;
+export const DROP_Y = 135;
 
 export const STEP_MS = 1000 / 60;
 
@@ -20,20 +20,26 @@ export const DROP_COOLDOWN_STEPS = 30;
 // shove its neighbours into the walls.
 export const GROW_STEPS = 10;
 
-// Smallest to biggest. Flat colours stand in until the planet art is drawn.
+// The merge ladder, smallest to biggest. `points` is the score for creating that planet,
+// so the Asteroid, which is only ever dropped, has none.
 export const PLANETS = [
-  { name: 'Asteroid', radius: 14, color: '#9a8f86' },
-  { name: 'Moon', radius: 20, color: '#d5d8df' },
-  { name: 'Mercury', radius: 27, color: '#b08d6e' },
-  { name: 'Mars', radius: 34, color: '#e2583e' },
-  { name: 'Venus', radius: 43, color: '#f0c070' },
-  { name: 'Earth', radius: 53, color: '#3f8fe0' },
-  { name: 'Neptune', radius: 64, color: '#4059d6' },
-  { name: 'Uranus', radius: 76, color: '#8fe0e0' },
-  { name: 'Saturn', radius: 89, color: '#e6cf94' },
-  { name: 'Jupiter', radius: 104, color: '#d99a6c' },
-  { name: 'Sun', radius: 120, color: '#ffc72e' },
+  { name: 'Asteroid', radius: 14, points: 0 },
+  { name: 'Moon', radius: 20, points: 10 },
+  { name: 'Mercury', radius: 27, points: 20 },
+  { name: 'Mars', radius: 34, points: 40 },
+  { name: 'Venus', radius: 43, points: 70 },
+  { name: 'Earth', radius: 53, points: 110 },
+  { name: 'Neptune', radius: 64, points: 160 },
+  { name: 'Uranus', radius: 76, points: 220 },
+  { name: 'Saturn', radius: 89, points: 290 },
+  { name: 'Jupiter', radius: 104, points: 370 },
+  { name: 'Sun', radius: 120, points: 500 },
 ];
 
 // Only the smallest planets can be dropped.
 export const DROPPABLE_LEVELS = 5;
+
+// A merge within this many steps of the last one continues the combo. The combo count
+// multiplies the points, up to the maximum.
+export const COMBO_WINDOW_STEPS = 45;
+export const MAX_COMBO_MULTIPLIER = 5;

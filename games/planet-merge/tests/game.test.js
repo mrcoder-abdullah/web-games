@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CONTAINER, DROP_COOLDOWN_STEPS, DROPPABLE_LEVELS, PLANETS } from '../src/config.js';
+import {
+  COMBO_WINDOW_STEPS,
+  CONTAINER,
+  DROP_COOLDOWN_STEPS,
+  DROPPABLE_LEVELS,
+  MAX_COMBO_MULTIPLIER,
+  PLANETS,
+} from '../src/config.js';
 import { Game } from '../src/game.js';
 
 const CENTER = (CONTAINER.left + CONTAINER.right) / 2;
@@ -70,6 +77,48 @@ test('a drop needs the next planet to be ready', () => {
   assert.equal(game.drop(), false);
   run(game, DROP_COOLDOWN_STEPS);
   assert.equal(game.drop(), true);
+});
+
+test('the previewed planet is the one you get next', () => {
+  const game = new Game({ random: seededRandom(7) });
+  for (let i = 0; i < 20; i++) {
+    const previewed = game.nextLevel;
+    game.drop();
+    assert.equal(game.nextLevel, previewed, 'the preview must not change during the wait');
+    run(game, DROP_COOLDOWN_STEPS);
+    assert.equal(game.heldLevel, previewed);
+  }
+});
+
+test('a merge scores the points of the planet it creates', () => {
+  for (let level = 0; level < SUN; level++) {
+    const game = new Game();
+    game.scoreMerge(level + 1);
+    assert.equal(game.score, PLANETS[level + 1].points);
+  }
+  const game = new Game();
+  placeOnFloor(game, [2, 2]);
+  run(game, 60);
+  assert.equal(game.score, PLANETS[3].points);
+});
+
+test('quick merges build a combo, slow ones start over', () => {
+  const game = new Game();
+  const { points } = PLANETS[1];
+  game.scoreMerge(1);
+  run(game, COMBO_WINDOW_STEPS);
+  game.scoreMerge(1);
+  assert.equal(game.score, points + points * 2);
+  run(game, COMBO_WINDOW_STEPS + 1);
+  game.scoreMerge(1);
+  assert.equal(game.combo, 1);
+  assert.equal(game.score, points * 4);
+});
+
+test('the combo multiplier has a limit', () => {
+  const game = new Game();
+  for (let i = 0; i < 20; i++) game.scoreMerge(1);
+  assert.equal(game.comboMultiplier, MAX_COMBO_MULTIPLIER);
 });
 
 test('only the smallest planets are handed out', () => {
